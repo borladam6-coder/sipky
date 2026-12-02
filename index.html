@@ -236,6 +236,8 @@ button:disabled{cursor:default}
 .stc-g b{display:block;font:italic 800 24px/1.1 var(--cd);white-space:nowrap}
 .stc-g .best b{color:var(--acc)}
 .lnk{color:var(--ink);text-decoration:underline;font:inherit}
+.bavg{font:700 13px var(--cd);letter-spacing:1px;color:var(--mut)}
+.info .bgo{margin-left:auto;background:var(--acc);color:#0A0B0F;font:800 14px var(--cd);letter-spacing:1px;padding:6px 12px}
 .lrow .xm{display:inline-flex;width:34px;height:34px;vertical-align:middle;margin-left:6px;color:var(--mut)}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:42px;border-top:1px solid var(--ln);gap:12px;padding:4px 0}
 .lrow span{color:#D5D7DC}
@@ -295,7 +297,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '1.9';
+const APP_VERSION = '2.0';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -310,7 +312,47 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (x, d = 1) => Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '–';
 const plural = (n, a, b, c) => n === 1 ? a : (n >= 2 && n <= 4 ? b : c);
-const pl = id => S.players.find(p => p.id === id);
+/* ---------- bot ---------- */
+/* Hází jako člověk: míří na cíl a trefí se s náhodnou odchylkou podle úrovně (rozměry skutečného terče v mm). */
+const BOTS = [{lv: 1, name: 'BOT · NOVÁČEK', sd: 75}, {lv: 2, name: 'BOT · HOBBY', sd: 30}, {lv: 3, name: 'BOT · LIGA', sd: 15.5}, {lv: 4, name: 'BOT · PROFÍK', sd: 10}];
+const BOTC = ['#9AA0A6', '#8FB3C9', '#C9A86B', '#E0605A'];
+const isBot = id => typeof id === 'string' && /^bot:[1-4]$/.test(id);
+const botLv = id => +id.slice(4);
+function botP(id) { if (!isBot(id)) return undefined; const b = BOTS[botLv(id) - 1]; return {id, name: b.name, color: BOTC[b.lv - 1], bot: b.lv}; }
+const BOARD_ORD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+function botGauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function botHit(n, m, sd) {
+  let x = 0, y = 0;
+  if (n && n !== 25) { const a = (-90 + BOARD_ORD.indexOf(n) * 18) * Math.PI / 180, r = m === 3 ? 103 : m === 2 ? 166 : 135; x = r * Math.cos(a); y = r * Math.sin(a); }
+  x += botGauss() * sd; y += botGauss() * sd;
+  const r = Math.hypot(x, y);
+  if (r <= 6.35) return {n: 25, m: 2};
+  if (r <= 15.9) return {n: 25, m: 1};
+  if (r > 170) return {n: 0, m: 1};
+  const i = ((Math.round((Math.atan2(y, x) * 180 / Math.PI + 90) / 18) % 20) + 20) % 20;
+  return {n: BOARD_ORD[i], m: r >= 99 && r <= 107 ? 3 : r >= 162 ? 2 : 1};
+}
+function botAim(g) {
+  const s = g.sides[g.cur], left = 3 - g.darts.length;
+  if (g.type === 'x01') {
+    if (!s.opened) return {n: 20, m: g.settings.inMode === 'double' ? 2 : 3};
+    const co = checkout(s.rem, left, g.settings.outMode);
+    if (co && co[0]) return {n: co[0].n, m: co[0].m};
+    if (g.settings.outMode !== 'single' && s.rem <= 60) { for (const n of [16, 8, 20, 12, 10, 18, 4, 6, 2, 14]) { const lv = s.rem - n; if (lv > 1 && lv <= 40 && lv % 2 === 0) return {n, m: 1}; } }
+    return s.rem > 60 ? {n: 20, m: 3} : {n: Math.min(20, s.rem - (g.settings.outMode === 'single' ? 0 : 2)) || 1, m: 1};
+  }
+  if (g.type === 'cricket') {
+    const others = g.sides.filter(o => o !== s && !o.done);
+    const open = CR.filter(t => s.marks[t] < 3);
+    const behind = g.settings.cricketMode === 'cutthroat' ? others.some(o => o.points < s.points) : others.some(o => o.points > s.points);
+    if (g.settings.cricketMode !== 'noscore' && (behind || !open.length)) { const sc = CR.filter(t => s.marks[t] >= 3 && others.some(o => o.marks[t] < 3)); if (sc.length) { const t = sc.sort((a, b) => b - a)[0]; return {n: t, m: t === 25 ? 2 : 3}; } }
+    const t = open.sort((a, b) => b - a)[0] || 20;
+    return {n: t, m: t === 25 ? 2 : 3};
+  }
+  return {n: 20, m: 3};
+}
+function botDart(g, lv) { const a = botAim(g); return botHit(a.n, a.m, BOTS[lv - 1].sd); }
+const pl = id => S.players.find(p => p.id === id) || botP(id);
 const dstr = t => { const d = new Date(t); return d.getDate() + '. ' + (d.getMonth() + 1) + '.'; };
 const sv = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -543,7 +585,8 @@ function finish(g, wi, info) {
   if (REPLAY) return;
   const m = {id: g.id, type: g.type, settings: g.settings, date: Date.now(), startedAt: g.startedAt, winner: wi, info, places: g.places && g.places.length ? g.places.slice() : undefined, turns: g.turns,
     sides: g.sides.map(s => ({name: s.name, color: s.color, team: s.team, players: s.players, fin: finalVal(g, s)}))};
-  S.matches.push(m); persistMatch(m);
+  if (!g.settings.noStats) { S.matches.push(m); persistMatch(m); } else if (CL.on && g.cloud) clMatchDone(m);
+  if (g.settings.noStats) toast('Hra se nezapočítala do statistik');
   S.result = stripHist(g); S.current = null; persistCurrent();
   S.view = 'result'; S.sheet = null; S.flash = null; releaseWake(); srShutdown();
 }
@@ -658,7 +701,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- koncept hry ---------- */
 function newDraft(type) {
   const l = S.meta.lastDraft || {};
-  return {type, start: l.start || 501, inMode: l.inMode || 'straight', outMode: l.outMode || 'double', cricketMode: l.cricketMode || 'standard', cuEnd: l.cuEnd || 'none', playOn: l.playOn === false ? false : true, cuRounds: l.cuRounds || 10, cuTarget: l.cuTarget || 500,
+  return {type, start: l.start || 501, inMode: l.inMode || 'straight', outMode: l.outMode || 'double', cricketMode: l.cricketMode || 'standard', noStats: false, cuEnd: l.cuEnd || 'none', playOn: l.playOn === false ? false : true, cuRounds: l.cuRounds || 10, cuTarget: l.cuTarget || 500,
     teams: !!l.teams, teamSize: l.teamSize || 2, order: (l.order || []).filter(pl),
     teamList: (l.teamList && l.teamList.length >= 2 ? l.teamList : [{ids: []}, {ids: []}]).map(t => ({ids: (t.ids || []).filter(pl)}))};
 }
@@ -1119,6 +1162,7 @@ V.setup = () => {
     if (d.cuEnd === 'target') body += seg('CÍLOVÉ SKÓRE', 'cuTarget', [[300, '300'], [500, '500'], [1000, '1000']], d.cuTarget, 'big') + `<section class="col g8"><h2 class="lbl">NEBO VLASTNÍ (10–9999)</h2>${num('cuTarget', d.cuTarget, 10, 9999, 'Cílové skóre')}</section>`;
   }
   if (!(d.type === 'countup' && d.cuEnd === 'rounds')) body += seg('KDYŽ NĚKDO DOHRAJE', 'playOn', [['true', 'HRAJE SE DÁL'], ['false', 'KONEC HRY']], String(d.playOn !== false && d.playOn !== 'false'));
+  body += seg('STATISTIKY', 'noStats', [['false', 'POČÍTAT'], ['true', 'NEPOČÍTAT']], String(d.noStats === true || d.noStats === 'true'));
   return `<div class="app">${hdr('NOVÁ HRA', 'home')}<main class="pad col g22">${body}</main><div class="foot"><button class="cta" data-a="go" data-v="players">DÁL: HRÁČI A TÝMY ${IC.arrow}</button></div></div>`;
 };
 V.players = () => {
@@ -1127,6 +1171,8 @@ V.players = () => {
   if (!d.teams) {
     body += `<section class="col g8"><h2 class="lbl">VE HŘE · POŘADÍ HODŮ</h2><div class="col">${d.order.length ? d.order.map((id, i) => { const p = pl(id); return `<div class="prow"><span class="ord">${i + 1}</span><i style="background:${p.color}"></i><b>${esc(p.name)}</b><button class="ib" data-a="upP" data-id="${id}" ${i ? '' : 'disabled'} aria-label="Posunout ${esc(p.name)} výš">${IC.up}</button><button class="ib" data-a="rmP" data-id="${id}" aria-label="Odebrat ${esc(p.name)}">${IC.x}</button></div>`; }).join('') : ''}</div></section>`;
     body += `<section class="col g8"><h2 class="lbl">PŘIDAT DO HRY</h2><div class="col">${avail.map(p => `<button class="prow" data-a="addP" data-id="${p.id}" ${n >= 8 ? 'disabled' : ''}><span class="ord"></span><i style="background:${p.color}"></i><b>${esc(p.name)}</b><span></span><span class="plus">+ PŘIDAT</span></button>`).join('')}</div><button class="btn dash" data-a="newpOpen" data-ctx="order" ${n >= 8 ? 'disabled' : ''}>${IC.plus} NOVÝ HRÁČ</button></section>`;
+    const bots = BOTS.filter(b => !d.order.includes('bot:' + b.lv));
+    if (bots.length) body += `<section class="col g8"><h2 class="lbl">HRÁT PROTI BOTOVI</h2><div class="col">${bots.map(b => `<button class="prow" data-a="addP" data-id="bot:${b.lv}" ${n >= 8 ? 'disabled' : ''}><span class="ord"></span><i style="background:${BOTC[b.lv - 1]}"></i><b>${b.name.replace('BOT · ', '')}</b><span class="bavg">Ø ${[27, 41, 63, 89][b.lv - 1]}</span><span class="plus">+ BOT</span></button>`).join('')}</div></section>`;
   } else {
     body += `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span class="lbl">HRÁČŮ V TÝMU</span><div style="width:156px">${seg('', 'teamSize', [[2, '2'], [3, '3'], [4, '4']], d.teamSize, 'sm')}</div></div>`;
     body += d.teamList.map((t, ti) => `<section class="team" aria-label="Tým ${TEAMN[ti]}"><div class="th"><h2 class="tag" style="background:${TEAMC[ti]}">TÝM ${TEAMN[ti]}</h2>${d.teamList.length > 2 ? `<button class="ib" data-a="rmTeam" data-t="${ti}" aria-label="Odebrat tým ${TEAMN[ti]}">${IC.x}</button>` : ''}</div>
@@ -1172,6 +1218,7 @@ function cricketBoard(g) {
   return head + `<section class="ctab" aria-label="Tabulka čísel">${rows}</section>`;
 }
 function infoBar(g) {
+  if (isBot(curPlayer(g).id) && !g.finished) return `<div class="info" style="display:flex;align-items:center">${esc(curPlayer(g).name)} ${BOT.pause ? 'ČEKÁ' : botTurn(g) ? 'HÁZÍ…' : 'HÁZÍ NA TELEFONU, KTERÝ HRU ZALOŽIL'}${BOT.pause ? '<button class="bgo" data-a="botGo">POKRAČOVAT</button>' : ''}</div>`;
   const s = g.sides[g.cur], who = esc(curPlayer(g).name);
   if (g.type === 'x01') {
     if (!s.opened) return `<div class="info">POTŘEBA DOUBLE IN · ${who}</div>`;
@@ -1507,6 +1554,22 @@ function render() {
   const sh = S.sheet;
   $sheet.innerHTML = sh ? `<div class="sheet-bg" data-a="closeSheet"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${sh.k === 'mult' ? 'Výběr násobku' : 'Dialog'}">${sheetBody(sh)}</section>` : '';
   if (sh && sh.focus) { const i = document.getElementById('np'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } sh.focus = false; }
+  botTick();
+}
+const BOT = {t: null, pause: false};
+function botTurn(g) { return g && !g.finished && isBot(curPlayer(g).id) && (!g.cloud || !g.settings.botDev || g.settings.botDev === CL.dev); }
+function botTick() {
+  const g = S.current;
+  if (!g || g.finished || S.view !== 'game') return;
+  if (!isBot(curPlayer(g).id)) { BOT.pause = false; return; }
+  if (BOT.t || BOT.pause || S.sheet || !botTurn(g)) return;
+  BOT.t = setTimeout(() => {
+    BOT.t = null;
+    const g2 = S.current;
+    if (g2 !== g || S.view !== 'game' || BOT.pause || S.sheet || BD.hold || !botTurn(g)) { if (g2 === g) render(); return; }
+    const h = botDart(g, botLv(curPlayer(g).id));
+    throwDart(h.n, h.m); render();
+  }, g.darts.length ? 750 : 1300);
 }
 
 /* ---------- akce ---------- */
@@ -1562,13 +1625,16 @@ const A = {
     S.meta.lastDraft = JSON.parse(JSON.stringify(d)); persistMeta();
     const settings = d.type === 'x01' ? {start: d.start, inMode: d.inMode, outMode: d.outMode} : d.type === 'cricket' ? {cricketMode: d.cricketMode} : {end: d.cuEnd || 'none', rounds: Math.min(99, Math.max(1, Math.round(+d.cuRounds) || 10)), target: Math.min(9999, Math.max(10, Math.round(+d.cuTarget) || 500))};
     settings.playOn = d.playOn !== false && d.playOn !== 'false';
+    if (d.noStats === true || d.noStats === 'true') settings.noStats = true;
+    if (assigned(d).some(isBot)) settings.botDev = CL.dev || 'local';
     S.current = newGame(d.type, settings, buildSides(d)); if (CL.on) clNewGame(S.current); persistCurrent();
     S.view = 'game'; S.flash = null; wake(); window.scrollTo(0, 0);
   },
   num(ds) { S.sheet = {k: 'mult', n: +ds.n}; },
   mult(ds) { S.sheet = null; throwDart(+ds.n, +ds.m); },
   dart(ds) { throwDart(+ds.n, +ds.m); },
-  undo() { BD.open = false; if (S.current && S.current.cloud && CL.on) clUndo(); else undo(); },
+  undo() { BD.open = false; BOT.pause = true; clearTimeout(BOT.t); BOT.t = null; if (S.current && S.current.cloud && CL.on) clUndo(); else undo(); },
+  botGo() { BOT.pause = false; },
   inp() { S.inp = S.inp === 'board' ? 'num' : 'board'; BD.open = false; LS.set('.inp', S.inp); toast(S.inp === 'board' ? 'ZADÁVÁNÍ TERČEM' : 'ZADÁVÁNÍ ČÍSLY'); },
   gmenu() { S.sheet = {k: 'gmenu'}; },
   askDiscard() { S.sheet = {k: 'confirm', title: 'ZAHODIT HRU?', text: S.current && S.current.cloud ? 'Hra se zahodí na všech telefonech v kanceláři a nezapočítá do statistik.' : 'Rozehraná hra se smaže a nezapočítá do statistik.', ok: 'discard', okl: 'ZAHODIT'}; },
@@ -1789,7 +1855,7 @@ async function clLoadPlayers() {
 async function clLoadMatches() {
   const {data, error} = await CL.sb.from('games').select('id,result').eq('office_id', CL.office).eq('status', 'done').order('created_at');
   if (error) throw error;
-  const ms = data.map(r => r.result).filter(m => m && m.id && m.sides);
+  const ms = data.map(r => r.result).filter(m => m && m.id && m.sides && !(m.settings && m.settings.noStats));
   CL.q.filter(o => o.k === 'd').forEach(o => { if (!ms.some(m => m.id === o.row.id)) ms.push(o.row.result); });
   S.matches = ms; LS.set('.c_m', S.matches);
 }
