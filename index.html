@@ -1493,7 +1493,7 @@ V.profiles = () => {
   const syncTxt = {file: 'Data se ukládají do souboru v tomto počítači (složka %APPDATA%\\Sipky). Záloha do souboru je pojistka navíc.', cloud: 'Data se ukládají k tvému účtu – stejná na mobilu i na počítači. Záloha do souboru je pojistka navíc.', loading: 'Načítám data z účtu…', offline: 'Data z účtu teď nejdou načíst – ukládám do tohoto prohlížeče.', local: 'Data jsou uložená v tomto prohlížeči. Občas si udělej zálohu do souboru.'}[S.sync];
   const hasLocal = CL.on && ((LS.get('.p') || []).length || (LS.get('.m') || []).length);
   const kanc = !clAvail() ? '' : CL.on
-    ? `<section class="col g8" style="padding:0 20px"><h2 class="lbl">KANCELÁŘ ${esc(CL.code)}</h2><span class="clst" id="clst">${clStatusTxt()}</span>${hasLocal ? '<div class="row2"><button class="btn" data-a="clUpOpen">NAHRÁT DATA</button><button class="btn" data-a="clLeaveAsk">ODPOJIT</button></div>' : '<button class="btn" data-a="clLeaveAsk">ODPOJIT KANCELÁŘ</button>'}</section>`
+    ? `<section class="col g8" style="padding:0 20px"><h2 class="lbl">KANCELÁŘ ${esc(CL.code)}</h2><span class="clst" id="clst">${clStatusTxt()}</span>${CL.err && !CL.ready ? `<p class="note" role="alert" style="color:#FF7A7A;font-size:14px">Chyba: ${esc(CL.err)}</p>` : ''}${hasLocal ? '<div class="row2"><button class="btn" data-a="clUpOpen">NAHRÁT DATA</button><button class="btn" data-a="clLeaveAsk">ODPOJIT</button></div>' : '<button class="btn" data-a="clLeaveAsk">ODPOJIT KANCELÁŘ</button>'}</section>`
     : `<section class="col g8" style="padding:0 20px"><h2 class="lbl">KANCELÁŘ</h2><button class="btn acc" data-a="clOpen">PŘIPOJIT KANCELÁŘ</button></section>`;
   return `<div class="app"><header class="shdr"><h1>HRÁČI</h1><button class="btn acc" style="min-height:44px;font-style:italic;font-weight:800" data-a="newpOpen" data-ctx="">${IC.plus} NOVÝ HRÁČ</button></header>
   <main class="col g22" style="flex:1;padding-bottom:24px"><div style="border-top:1px solid var(--ln)">${rows || '<div class="empty"><b>ZATÍM ŽÁDNÍ HRÁČI</b></div>'}</div>
@@ -1801,15 +1801,25 @@ async function clStart() {
     await clAuth();
     const {data, error} = await CL.sb.rpc('join_office', {p_code: CL.code, p_device: CL.who});
     if (error) throw error;
-    CL.office = data; CL.net = true; clSaveState();
+    CL.office = data; CL.net = true; CL.err = ''; clSaveState();
     await Promise.all([clLoadPlayers(), clLoadMatches(), clLoadLive()]);
     clSubscribe(); CL.ready = true;
     if (CL.gid) await clRefreshGame(CL.gid);
     clFlush();
   } catch (e) {
     CL.net = !clIsNet(e);
-    if (!clIsNet(e)) toast(e.message === 'office_not_found' ? 'Kancelář ' + CL.code + ' neexistuje' : 'Připojení ke kanceláři selhalo');
+    if (!clIsNet(e)) { CL.err = clErrTxt(e); toast(e.message === 'office_not_found' ? 'Kancelář ' + CL.code + ' neexistuje' : 'Připojení ke kanceláři selhalo: ' + CL.err); }
   } finally { CL.starting = false; clStatus(); render(); }
+}
+function clErrTxt(e) {
+  const m = ((e && (e.message || e.error_description || e.msg)) || '') + '', c = (e && e.code) || '';
+  if (/anonymous/i.test(m)) return 'v Supabase není zapnuté a uložené anonymní přihlášení';
+  if (/captcha/i.test(m)) return 'v Supabase je zapnutá captcha – vypni ji';
+  if (/column .* does not exist|PGRST204|42703/i.test(m + c)) return 'v databázi chybí sloupec – spusť znovu schema.sql (' + m.slice(0, 80) + ')';
+  if (/function .* does not exist|PGRST202|42883/i.test(m + c)) return 'v databázi chybí funkce – spusť znovu schema.sql';
+  if (/permission denied|42501/i.test(m + c)) return 'chybí oprávnění – spusť znovu schema.sql';
+  if (/relation .* does not exist|42P01|PGRST205/i.test(m + c)) return 'v databázi chybí tabulky – spusť schema.sql';
+  return (c ? c + ' ' : '') + m.slice(0, 120);
 }
 async function clConnect(create) {
   const v = id => (document.getElementById(id) || {}).value || '';
@@ -1834,7 +1844,7 @@ async function clConnect(create) {
     S.sheet = hadLocal && LS.get('.c_up') !== data ? {k: 'clUp'} : null;
     toast((create ? 'Kancelář založena: ' : 'Připojeno ke kanceláři ') + code);
   } catch (e) {
-    S.sheet = Object.assign(S.sheet || {k: 'cloud'}, {busy: false, err: e.message === 'office_exists' ? 'Kancelář s tímhle kódem už existuje – zvol Připojit.' : e.message === 'office_not_found' ? 'Kancelář s tímhle kódem neexistuje – zkontroluj kód.' : /anonymous/i.test(e.message || '') ? 'V Supabase není zapnuté anonymní přihlášení (Authentication → Sign In / Providers).' : clIsNet(e) ? 'Nejde se spojit se serverem – zkontroluj internet, adresu a klíč.' : 'Chyba: ' + (e.message || e.code)});
+    S.sheet = Object.assign(S.sheet || {k: 'cloud'}, {busy: false, err: e.message === 'office_exists' ? 'Kancelář s tímhle kódem už existuje – zvol Připojit.' : e.message === 'office_not_found' ? 'Kancelář s tímhle kódem neexistuje – zkontroluj kód.' : /anonymous/i.test(e.message || '') ? 'V Supabase není zapnuté anonymní přihlášení (Authentication → Sign In / Providers).' : clIsNet(e) ? 'Nejde se spojit se serverem – zkontroluj internet.' : 'Chyba: ' + clErrTxt(e)});
   }
   render();
 }
