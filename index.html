@@ -297,7 +297,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -1563,11 +1563,12 @@ function botTick() {
   if (!g || g.finished || S.view !== 'game') return;
   if (!isBot(curPlayer(g).id)) { BOT.pause = false; return; }
   if (BOT.t || BOT.pause || S.sheet || !botTurn(g)) return;
+  const gid = g.id;
   BOT.t = setTimeout(() => {
     BOT.t = null;
-    const g2 = S.current;
-    if (g2 !== g || S.view !== 'game' || BOT.pause || S.sheet || BD.hold || !botTurn(g)) { if (g2 === g) render(); return; }
-    const h = botDart(g, botLv(curPlayer(g).id));
+    const g2 = S.current;   // v kanceláři se stav po každém hodu znovu načte – porovnává se hra, ne objekt
+    if (!g2 || g2.id !== gid || S.view !== 'game' || BOT.pause || S.sheet || BD.hold || !botTurn(g2)) { if (g2 && g2.id === gid) render(); return; }
+    const h = botDart(g2, botLv(curPlayer(g2).id));
     throwDart(h.n, h.m); render();
   }, 1000);
 }
