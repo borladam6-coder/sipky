@@ -242,7 +242,10 @@ button:disabled{cursor:default}
 .mrow small{font:700 12px var(--cd);letter-spacing:1px;color:var(--mut)}.mrow>b{font:800 14px var(--cd);letter-spacing:1px}.mrow .w,.mtr .w{color:#2EE08F}.mrow .l,.mtr .l{color:#FF7A7A}
 .mres{display:flex;align-items:center;gap:10px;background:var(--s1);border-left:4px solid var(--c);padding:9px 12px}.mres>b{font:italic 800 22px var(--cd);min-width:22px}
 .mres div{flex:1;min-width:0;display:flex;flex-direction:column}.mres span{font:italic 800 20px/1.1 var(--cd);text-transform:uppercase}.mres small{font:700 11px var(--cd);letter-spacing:1px;color:var(--mut)}.mres strong{font:italic 800 28px var(--cd)}
-.mch{width:100%;height:auto;background:var(--s1);padding:6px 0}.mch text{fill:#8C909A;font:700 10px var(--cd)}
+.mch{width:100%;height:auto;background:var(--s1);padding:6px 0;display:block}.mchb{display:block;width:100%;padding:0;position:relative}.mchb:after{content:'⤢';position:absolute;right:8px;top:6px;color:var(--mut);font-size:16px}
+.mch.big text{font:700 11px var(--cd);letter-spacing:0}.lnk2{font:800 13px var(--cd);letter-spacing:1.5px;color:var(--acc);padding:6px 0 6px 10px}
+.mxl{display:flex;flex-wrap:wrap;gap:6px 14px}.mxl span{display:flex;align-items:center;gap:6px;font:700 14px var(--cd);text-transform:uppercase}.mxl i{width:10px;height:10px;border-radius:50%;background:var(--c)}.mxl b{font:italic 800 18px var(--cd)}
+.mxi h3{font:700 11px var(--cd);letter-spacing:2px;color:var(--acc);margin:4px 0 3px}.mch text{fill:#8C909A;font:700 10px var(--cd)}
 .mrd h3{font:700 11px var(--cd);letter-spacing:2px;color:var(--mut);margin:8px 0 3px}
 .mtr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;background:var(--s1);border-left:3px solid var(--c);padding:7px 10px;margin-bottom:2px}
 .mtr .nm{font:italic 800 15px var(--cd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -309,7 +312,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -1494,6 +1497,30 @@ function mChart(m, series) {
   const lines = series.map((s, i) => `<polyline fill="none" stroke="${m.sides[i].color}" stroke-width="2.5" stroke-linejoin="round" points="${s.map((v, j) => x(j).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/><circle cx="${x(s.length - 1)}" cy="${y(s[s.length - 1])}" r="3.5" fill="${m.sides[i].color}"/>`).join('');
   return `<svg class="mch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh skóre po kolech">${grid}${lines}<text x="${W - 2}" y="${y(hi) + 10}" text-anchor="end">${hi}</text><text x="${W - 2}" y="${y(lo) - 3}" text-anchor="end">${lo}</text></svg>`;
 }
+function mChartBig(m, series, pts, sel, mode) {
+  const data = mode === 'pts' ? pts : series, W = 360, H = 230, L = 40, R = 12, T = 12, B = 24;
+  const n = Math.max(2, ...data.map(s => s.length)), all = data.flat(), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  const x = i => L + i * (W - L - R) / (n - 1), y = v => H - B - (v - lo) * (H - T - B) / (hi - lo || 1);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = Math.round(lo + k * (hi - lo) / 4); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2A2D35"/><text x="4" y="${y(v) + 4}" text-anchor="start">${v}</text>`; }
+  const step = Math.ceil(n / 10);
+  for (let i = mode === 'pts' ? 1 : 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  if (sel != null && sel < n) g += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H - B}" stroke="#FFD400" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  const lines = data.map((sr, i) => `<polyline fill="none" stroke="${m.sides[i].color}" stroke-width="2.5" stroke-linejoin="round" points="${sr.map((v, j) => x(j).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>${sr.map((v, j) => `<circle cx="${x(j).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${j === sel ? 5 : 2.5}" fill="${m.sides[i].color}"/>`).join('')}`).join('');
+  return `<svg class="mch big" id="mchx" data-n="${n}" data-l="${L}" data-r="${R}" data-w="${W}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rozbalený graf – ťukni na kolo">${g}${lines}</svg>`;
+}
+function mExpanded(m, series, rounds) {
+  const pts = m.sides.map((_, i) => [0].concat(m.turns.filter(t => t.s === i).map(t => m.type === 'cricket' ? (m.settings.cricketMode === 'noscore' ? t.mk : t.pts || t.mk) : (t.b ? 0 : t.pts))));
+  const mode = S.mxm || 'run', sel = S.mxs;
+  const legend = m.sides.map((s, i) => { const v = sel != null ? (mode === 'pts' ? pts[i][sel] : series[i][sel]) : (mode === 'pts' ? Math.max(...pts[i]) : series[i][series[i].length - 1]); return `<span style="--c:${s.color}"><i></i>${esc(s.name)} <b>${v == null ? '–' : v}</b></span>`; }).join('');
+  let info = '';
+  if (sel != null && sel > 0) {
+    const r = rounds[sel - 1];
+    info = r ? `<div class="mxi"><h3>KOLO ${sel}</h3>${r.rows.map(({t, v}) => { const s = m.sides[t.s]; return `<div class="mtr" style="--c:${s.color}"><span class="nm">${esc(s.name)}</span><span class="ds">${t.d.map(([n, mm]) => `<i class="${n && mm === 3 ? 't3' : n && mm === 2 ? 't2' : ''}">${dartLbl({n, m: mm})}</i>`).join('')}</span><span class="rt">${t.b ? '<b class="l">BUST</b>' : m.type === 'cricket' ? t.mk + '×' : '+' + t.pts}${m.type !== 'cricket' ? ' · ' + v : ''}</span></div>`; }).join('')}</div>` : '';
+  }
+  const lbl = m.type === 'x01' ? 'ZBÝVÁ' : m.type === 'cricket' && m.settings.cricketMode === 'noscore' ? 'ZÁSAHY' : 'BODY';
+  return `${seg('', 'mxm', [['run', 'PRŮBĚH · ' + lbl], ['pts', m.type === 'cricket' ? 'ZA KOLO' : 'BODY ZA KOLO']], mode, 'sm', 'mxMode')}<div class="mxl">${legend}</div>${mChartBig(m, series, pts, sel, mode)}<p class="clst" style="margin:0">VODOROVNĚ KOLA${sel != null ? '' : ' · ŤUKNI DO GRAFU NA KOLO'}</p>${info}`;
+}
 V.match = () => {
   const m = S.matches.find(x => x.id === S.mid);
   if (!m) { S.view = 'stats'; return V.stats(); }
@@ -1505,7 +1532,7 @@ V.match = () => {
   return `<div class="app"><header class="shdr"><button class="ib" data-a="go" data-v="stats" data-keep="1" aria-label="Zpět" style="margin-left:-12px">${IC.back}</button><h1 style="flex:1;font-size:28px">${mSet(m)}</h1></header>
   <main class="col g14" style="padding:0 16px 24px;flex:1"><p class="clst" style="margin:-6px 0 0">${dayLbl(m.date)} ${hm(m.startedAt || m.date)}${min ? ' · ' + min + ' MIN' : ''} · ${m.sides.length} ${plural(m.sides.length, 'HRÁČ', 'HRÁČI', 'HRÁČŮ')}${m.settings.noStats ? ' · BEZ STATISTIK' : ''}</p>
   <section class="col" style="gap:3px">${res}</section>
-  <section class="col g8"><h2 class="lbl">PRŮBĚH HRY</h2>${mChart(m, series)}</section>
+  <section class="col g8"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="lbl">PRŮBĚH HRY</h2><button class="lnk2" data-a="mxTog">${S.mx ? 'SBALIT' : 'ROZBALIT'}</button></div>${S.mx ? mExpanded(m, series, rounds) : `<button class="mchb" data-a="mxTog" aria-label="Rozbalit graf">${mChart(m, series)}</button>`}</section>
   <section class="col g8"><h2 class="lbl">KOLO PO KOLE</h2>${rr}</section>
   <button class="btn" style="color:#FF7A7A" data-a="askDelM" data-id="${esc(m.id)}">SMAZAT ZÁPAS</button></main>${nav('stats')}</div>`;
 };
@@ -1738,7 +1765,9 @@ const A = {
   stab(ds) { S.stats.tab = ds.v; },
   sback() { S.stats.pid = null; S.stats.more = 0; window.scrollTo(0, 0); },
   smore() { S.stats.more = (S.stats.more || 15) + 20; },
-  openM(ds) { S.mid = ds.id; S.view = 'match'; window.scrollTo(0, 0); },
+  openM(ds) { S.mid = ds.id; S.view = 'match'; S.mx = false; S.mxs = null; S.mxm = 'run'; window.scrollTo(0, 0); },
+  mxTog() { S.mx = !S.mx; S.mxs = null; },
+  mxMode(ds) { S.mxm = ds.v; },
   askDelM(ds) { const m = S.matches.find(x => x.id === ds.id); if (!m) return; S.sheet = {k: 'confirm', title: 'SMAZAT ZÁPAS?', text: esc(dstr(m.date) + ' · ' + typeTitle(m) + ' · ' + m.sides.map(s => s.name).join(', ')) + '. Zápas zmizí ze statistik' + (CL.on ? ' na všech telefonech v kanceláři.' : '.'), ok: 'delM', id: ds.id, okl: 'SMAZAT'}; },
   delM(ds) { if (S.view === 'match') S.view = 'stats'; S.matches = S.matches.filter(m => m.id !== ds.id); LS.set(lk('.m'), S.matches); if (CL.on) clPush({k: 'v', gid: ds.id}); S.sheet = null; toast('Zápas smazán'); },
   askReset() { const n = S.matches.length; S.sheet = {k: 'confirm', title: 'VYNULOVAT STATISTIKY?', text: 'Smaže se všech ' + n + ' ' + plural(n, 'odehraný zápas', 'odehrané zápasy', 'odehraných zápasů') + (CL.on ? ' celé kanceláře, na všech telefonech' : '') + '. Hráči zůstanou. Doporučuju nejdřív udělat export zálohy.', ok: 'resetStats', okl: 'VYNULOVAT'}; },
@@ -1809,6 +1838,13 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = F[e.target.dataset.f];
   if (f) { f(e.target); render(); }
+});
+document.addEventListener('click', e => {
+  const sv = e.target.closest && e.target.closest('#mchx');
+  if (!sv) return;
+  const r = sv.getBoundingClientRect(), W = +sv.dataset.w, L = +sv.dataset.l, R = +sv.dataset.r, n = +sv.dataset.n;
+  const vx = (e.clientX - r.left) / r.width * W, i = Math.round((vx - L) / ((W - L - R) / (n - 1)));
+  S.mxs = Math.max(S.mxm === 'pts' ? 1 : 0, Math.min(n - 1, i)); render();
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.k;
