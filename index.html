@@ -236,6 +236,18 @@ button:disabled{cursor:default}
 .stc-g b{display:block;font:italic 800 24px/1.1 var(--cd);white-space:nowrap}
 .stc-g .best b{color:var(--acc)}
 .lnk{color:var(--ink);text-decoration:underline;font:inherit}
+.mday{font:700 12px var(--cd);letter-spacing:2px;color:var(--mut);margin:10px 0 2px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s1);padding:10px 8px 10px 12px;min-height:56px;transition:transform .12s}.mrow:active{transform:scale(.98)}
+.mrow span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mrow span b{font:italic 800 18px/1.1 var(--cd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow small{font:700 12px var(--cd);letter-spacing:1px;color:var(--mut)}.mrow>b{font:800 14px var(--cd);letter-spacing:1px}.mrow .w,.mtr .w{color:#2EE08F}.mrow .l,.mtr .l{color:#FF7A7A}
+.mres{display:flex;align-items:center;gap:10px;background:var(--s1);border-left:4px solid var(--c);padding:9px 12px}.mres>b{font:italic 800 22px var(--cd);min-width:22px}
+.mres div{flex:1;min-width:0;display:flex;flex-direction:column}.mres span{font:italic 800 20px/1.1 var(--cd);text-transform:uppercase}.mres small{font:700 11px var(--cd);letter-spacing:1px;color:var(--mut)}.mres strong{font:italic 800 28px var(--cd)}
+.mch{width:100%;height:auto;background:var(--s1);padding:6px 0}.mch text{fill:#8C909A;font:700 10px var(--cd)}
+.mrd h3{font:700 11px var(--cd);letter-spacing:2px;color:var(--mut);margin:8px 0 3px}
+.mtr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;background:var(--s1);border-left:3px solid var(--c);padding:7px 10px;margin-bottom:2px}
+.mtr .nm{font:italic 800 15px var(--cd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtr .ds{display:flex;gap:3px}.mtr .ds i{font:italic 800 14px var(--cd);background:#1E2128;padding:2px 6px;min-width:34px;text-align:center}.mtr .ds i.t3{color:#FF6B6B}.mtr .ds i.t2{color:#2EE08F}
+.mtr .rt{font:800 15px var(--cd);min-width:70px;text-align:right}
 .bavg{font:700 13px var(--cd);letter-spacing:1px;color:var(--mut)}
 .info .bgo{margin-left:auto;background:var(--acc);color:#0A0B0F;font:800 14px var(--cd);letter-spacing:1px;padding:6px 12px}
 .lrow .xm{display:inline-flex;width:34px;height:34px;vertical-align:middle;margin-left:6px;color:var(--mut)}
@@ -297,7 +309,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -1440,7 +1452,62 @@ V.result = () => {
   }).join(' · ');
   return `<div class="app"><header class="win"><span class="lbl" style="color:#0A0B0F">VÍTĚZ</span><h1>${esc(w.name)}</h1><p>${esc(g.info)} · ${darts} ${plural(darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</p></header>
   <main class="col" style="flex:1">${placement(g).map(i => { const s = g.sides[i]; return `<div class="rrow"><i style="background:${s.color}"></i><div class="m"><b>${esc(s.name)}</b><span>${pline(s, i)}</span></div><strong>${finalVal(g, s)}</strong></div>`; }).join('')}</main>
-  <div class="foot col g8"><button class="cta" data-a="rematch">ODVETA ${IC.arrow}</button><div class="row2"><button class="btn" data-a="go" data-v="home">MENU</button><button class="btn" data-a="stats" data-id="${w.players[0].id}">STATISTIKY</button></div></div></div>`;
+  <div class="foot col g8"><button class="cta" data-a="rematch">ODVETA ${IC.arrow}</button>${S.matches.some(x => x.id === g.id) ? `<button class="btn" data-a="openM" data-id="${esc(g.id)}">PRŮBĚH HRY</button>` : ''}<div class="row2"><button class="btn" data-a="go" data-v="home">MENU</button><button class="btn" data-a="stats" data-id="${w.players[0].id}">STATISTIKY</button></div></div></div>`;
+};
+/* ---------- detail zápasu: průběh hry kolo po kole ---------- */
+const DAYS = ['NEDĚLE', 'PONDĚLÍ', 'ÚTERÝ', 'STŘEDA', 'ČTVRTEK', 'PÁTEK', 'SOBOTA'];
+function dayLbl(t) {
+  const d = new Date(t), now = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(now.getFullYear(), now.getMonth(), now.getDate()), diff = Math.round((b - a) / 864e5);
+  return diff === 0 ? 'DNES' : diff === 1 ? 'VČERA' : DAYS[d.getDay()] + ' ' + dstr(t) + (d.getFullYear() !== now.getFullYear() ? d.getFullYear() : '');
+}
+const hm = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const mSet = m => m.type === 'x01' ? m.settings.start + ' · ' + ({single: 'SINGLE', double: 'DOUBLE', master: 'MASTER'}[m.settings.outMode] || '') + ' OUT' : m.type === 'cricket' ? 'CRICKET' + ({cutthroat: ' · CUT-THROAT', noscore: ' · BEZ BODŮ'}[m.settings.cricketMode] || '') : 'COUNT UP' + (m.settings.end === 'rounds' ? ' · ' + m.settings.rounds + ' KOL' : m.settings.end === 'target' ? ' · CÍL ' + m.settings.target : '');
+/* Statistika jedné strany v zápase */
+function mSide(m, i) {
+  const ts = m.turns.filter(t => t.s === i), d = ts.reduce((a, t) => a + t.d.length, 0), pts = ts.reduce((a, t) => a + (t.b ? 0 : t.pts), 0), mk = ts.reduce((a, t) => a + t.mk, 0);
+  const co = m.type === 'x01' ? ts.filter(t => t.co).map(t => t.pts)[0] : null;
+  return {darts: d, turns: ts.length, avg: m.type === 'cricket' ? (ts.length ? mk / ts.length : NaN) : m.type === 'x01' ? (d ? pts / d * 3 : NaN) : (ts.length ? pts / ts.length : NaN), hi: Math.max(0, ...ts.map(t => m.type === 'cricket' ? t.mk : (t.b ? 0 : t.pts))), co};
+}
+function mPlaces(m) {
+  if (m.places && m.places.length === m.sides.length) return m.places;
+  const k = i => { const s = m.sides[i]; return m.type === 'x01' ? +s.fin : -(+s.fin || 0); };
+  return m.sides.map((_, i) => i).sort((a, b) => a === m.winner ? -1 : b === m.winner ? 1 : k(a) - k(b));
+}
+/* Průběh: kola + hodnota strany po každém tahu (X01 zbývá, jinak součet) */
+function mRounds(m) {
+  const rounds = [], val = m.sides.map(() => m.type === 'x01' ? m.settings.start : 0), series = m.sides.map(() => [m.type === 'x01' ? m.settings.start : 0]);
+  let cur = null, prev = -1;
+  m.turns.forEach(t => {
+    if (!cur || t.s <= prev) { cur = {n: rounds.length + 1, rows: []}; rounds.push(cur); }
+    prev = t.s;
+    if (m.type === 'x01') val[t.s] = t.b ? (t.rb != null ? t.rb : val[t.s]) : (t.rb != null ? t.rb : val[t.s]) - t.pts;
+    else val[t.s] += m.type === 'cricket' && m.settings.cricketMode === 'noscore' ? t.mk : t.pts;
+    series[t.s].push(val[t.s]);
+    cur.rows.push({t, v: val[t.s]});
+  });
+  return {rounds, series};
+}
+function mChart(m, series) {
+  const W = 340, H = 120, P = 6, n = Math.max(2, ...series.map(s => s.length)), all = series.flat(), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  const x = i => P + i * (W - 2 * P) / (n - 1), y = v => H - P - (v - lo) * (H - 2 * P) / (hi - lo || 1);
+  const grid = [0, .5, 1].map(f => `<line x1="0" x2="${W}" y1="${y(lo + f * (hi - lo))}" y2="${y(lo + f * (hi - lo))}" stroke="#2A2D35" stroke-width="1"/>`).join('');
+  const lines = series.map((s, i) => `<polyline fill="none" stroke="${m.sides[i].color}" stroke-width="2.5" stroke-linejoin="round" points="${s.map((v, j) => x(j).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/><circle cx="${x(s.length - 1)}" cy="${y(s[s.length - 1])}" r="3.5" fill="${m.sides[i].color}"/>`).join('');
+  return `<svg class="mch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh skóre po kolech">${grid}${lines}<text x="${W - 2}" y="${y(hi) + 10}" text-anchor="end">${hi}</text><text x="${W - 2}" y="${y(lo) - 3}" text-anchor="end">${lo}</text></svg>`;
+}
+V.match = () => {
+  const m = S.matches.find(x => x.id === S.mid);
+  if (!m) { S.view = 'stats'; return V.stats(); }
+  const {rounds, series} = mRounds(m), places = mPlaces(m), min = m.startedAt ? Math.max(1, Math.round((m.date - m.startedAt) / 60000)) : null;
+  const pname = (s, pid) => { const p = s.players.find(x => x.id === pid); return p ? p.name : s.name; };
+  const lbl = m.type === 'cricket' ? 'MPR' : m.type === 'x01' ? 'Ø' : 'Ø/KOLO';
+  const res = places.map((i, k) => { const s = m.sides[i], x = mSide(m, i); return `<div class="mres" style="--c:${s.color}"><b>${m.sides.length > 1 ? k + 1 + '.' : ''}</b><div><span>${esc(s.name)}</span><small>${lbl} ${fmt(x.avg, m.type === 'cricket' ? 2 : 1)} · MAX ${x.hi} · ${x.darts} ${plural(x.darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}${x.co ? ' · ZAVŘENÍ ' + x.co : ''}</small></div><strong>${esc(String(s.fin))}</strong></div>`; }).join('');
+  const rr = rounds.map(r => `<section class="mrd"><h3>KOLO ${r.n}</h3>${r.rows.map(({t, v}) => { const s = m.sides[t.s]; const right = t.co ? '<b class="w">' + (m.type === 'x01' ? 'ZAVŘENO' : 'HOTOVO') + '</b>' : t.b ? '<b class="l">BUST</b> · ' + v : (m.type === 'cricket' ? (t.mk ? t.mk + '× ' : '') + (t.pts ? '+' + t.pts + ' B.' : '') : '+' + t.pts) + (m.type === 'x01' ? ' · ' + v : m.type === 'countup' ? ' · ' + v : ''); return `<div class="mtr" style="--c:${s.color}"><span class="nm">${esc(s.team ? pname(s, t.p) : s.name)}</span><span class="ds">${t.d.map(([n, mm]) => `<i class="${n && mm === 3 ? 't3' : n && mm === 2 ? 't2' : ''}">${dartLbl({n, m: mm})}</i>`).join('')}</span><span class="rt">${right || '–'}</span></div>`; }).join('')}</section>`).join('');
+  return `<div class="app"><header class="shdr"><button class="ib" data-a="go" data-v="stats" data-keep="1" aria-label="Zpět" style="margin-left:-12px">${IC.back}</button><h1 style="flex:1;font-size:28px">${mSet(m)}</h1></header>
+  <main class="col g14" style="padding:0 16px 24px;flex:1"><p class="clst" style="margin:-6px 0 0">${dayLbl(m.date)} ${hm(m.startedAt || m.date)}${min ? ' · ' + min + ' MIN' : ''} · ${m.sides.length} ${plural(m.sides.length, 'HRÁČ', 'HRÁČI', 'HRÁČŮ')}${m.settings.noStats ? ' · BEZ STATISTIK' : ''}</p>
+  <section class="col" style="gap:3px">${res}</section>
+  <section class="col g8"><h2 class="lbl">PRŮBĚH HRY</h2>${mChart(m, series)}</section>
+  <section class="col g8"><h2 class="lbl">KOLO PO KOLE</h2>${rr}</section>
+  <button class="btn" style="color:#FF7A7A" data-a="askDelM" data-id="${esc(m.id)}">SMAZAT ZÁPAS</button></main>${nav('stats')}</div>`;
 };
 function statsOverview(tab) {
   const M = {
@@ -1480,8 +1547,17 @@ V.stats = () => {
   }
   const hh = h2h(p.id);
   if (hh.length) body += `<section class="col g8"><h2 class="lbl">VZÁJEMNÉ ZÁPASY</h2><div class="hh">${hh.slice(0, 6).map(r => `<div><span>VS ${esc(r.name)}</span><b>${r.w}:${r.l}</b></div>`).join('')}</div></section>`;
-  const rec = S.matches.filter(m => sideOf(m, p.id) >= 0).slice(-8).reverse();
-  if (rec.length) body += `<section class="col g8"><h2 class="lbl">POSLEDNÍ ZÁPASY</h2>${list(rec.map(m => { const si = sideOf(m, p.id), opp = m.sides.filter((_, j) => j !== si).map(s => esc(s.name)).join(', '); const res = m.sides.length < 2 ? `<b class="l">TRÉNINK</b>` : m.winner === si ? '<b class="w">VÝHRA</b>' : '<b class="l">PROHRA</b>'; return [dstr(m.date) + ' · ' + typeTitle(m) + (opp ? ' · vs ' + opp : ''), res + `<button class="ib xm" data-a="askDelM" data-id="${esc(m.id)}" aria-label="Smazat zápas">${IC.x}</button>`]; })).replace(/<b><b/g, '<b').replace(/<\/b><\/b>/g, '</b>')}</section>`;
+  const all = S.matches.filter(m => m.type === tab && sideOf(m, p.id) >= 0).reverse(), lim = S.stats.more || 15, rec = all.slice(0, lim);
+  if (rec.length) {
+    let day = '', h = '';
+    rec.forEach(m => {
+      const dl = dayLbl(m.date); if (dl !== day) { day = dl; h += `<h3 class="mday">${dl}</h3>`; }
+      const si = sideOf(m, p.id), opp = m.sides.filter((_, j) => j !== si).map(x => esc(x.name)).join(', '), x = mSide(m, si), pi = mPlaces(m).indexOf(si);
+      const r = m.sides.length < 2 ? '<b>TRÉNINK</b>' : m.winner === si ? '<b class="w">VÝHRA</b>' : m.sides.length > 2 ? `<b class="l">${pi + 1}. MÍSTO</b>` : '<b class="l">PROHRA</b>';
+      h += `<button class="mrow" data-a="openM" data-id="${esc(m.id)}"><span><b>${typeTitle(m)}${opp ? ' · vs ' + opp : ''}</b><small>${hm(m.startedAt || m.date)} · ${tab === 'cricket' ? 'MPR ' + fmt(x.avg, 2) : 'Ø ' + fmt(x.avg)} · MAX ${x.hi}</small></span>${r}${IC.chev}</button>`;
+    });
+    body += `<section class="col g8"><h2 class="lbl">HISTORIE ZÁPASŮ · ${all.length}</h2><div class="col" style="gap:3px">${h}</div>${all.length > lim ? '<button class="btn" data-a="smore">ZOBRAZIT DALŠÍ</button>' : ''}</section>`;
+  }
   return `<div class="app"><header class="shdr"><button class="ib" data-a="sback" aria-label="Zpět na přehled hráčů" style="margin-left:-12px">${IC.back}</button><h1 style="flex:1">STATISTIKY</h1><button class="psel" data-a="spickOpen" aria-label="Vybrat hráče"><i style="background:${p.color}"></i><span>${esc(p.name)}</span>${IC.down}</button></header>
   <main class="col g14" style="padding:4px 20px 24px;flex:1">${seg('', 'tab', [['x01', 'X01'], ['cricket', 'CRICKET'], ['countup', 'COUNT UP']], tab, 'sm', 'stab')}${body}</main>${nav('stats')}</div>`;
 };
@@ -1520,6 +1596,8 @@ function sheetBody(sh) {
       if (!c) return '';
       return `<h2 class="sh2">TUHLE ŠIPKU UŽ NĚKDO ZAPSAL</h2><p class="note" style="font-size:15px;color:#D5D7DC">${esc(c.srv.who || 'Jiný telefon')} zapsal ${clLbl(c.srv)} jako ${c.op.seq}. šipku hry. Ty jsi zapsal ${clLbl(c.op)}.</p><div class="opts"><button class="mi" data-a="clKeep">ZAPSAT MŮJ HOD ${clLbl(c.op)} JAKO DALŠÍ</button><button class="mi red" data-a="clDrop">ZAHODIT MŮJ HOD – BYL TO TENTÝŽ</button></div>`;
     }
+    case 'delp':
+      return `<h2 class="sh2">SMAZAT ${esc(sh.name.toUpperCase())}?</h2><p class="note" style="font-size:15px;color:#D5D7DC">${CL.on ? 'Hráč zmizí ze seznamu na všech telefonech v kanceláři.' : 'Hráč zmizí ze seznamu.'}</p><div class="opts"><button class="mi red" data-a="delP" data-id="${esc(sh.id)}">JEN HRÁČE – ZÁPASY NECHAT</button>${sh.n ? `<button class="mi red" data-a="delPM" data-id="${esc(sh.id)}">HRÁČE I ${sh.n} ${plural(sh.n, 'JEHO ZÁPAS', 'JEHO ZÁPASY', 'JEHO ZÁPASŮ')}</button>` : ''}</div>${sh.n ? '<p class="note" style="font-size:13px">Smazané zápasy zmizí ze statistik i ostatním hráčům, kteří v nich hráli.</p>' : ''}<button class="ghost" data-a="closeSheet">ZRUŠIT</button>`;
     case 'gmenu':
       return `<h2 class="sh2">MENU HRY</h2><div class="opts"><button class="mi" data-a="closeSheet">POKRAČOVAT</button><button class="mi" data-a="endCountup">UKONČIT A VYHODNOTIT${g.places && g.places.length ? ' (ZBYTEK PODLE SKÓRE)' : ''}</button><button class="mi" data-a="go" data-v="home">DO MENU (HRA ZŮSTANE ROZEHRANÁ)</button><button class="mi red" data-a="askDiscard">ZAHODIT HRU</button></div>`;
     case 'confirm':
@@ -1529,7 +1607,7 @@ function sheetBody(sh) {
     case 'edit': {
       const p = pl(sh.id);
       if (!p) return '';
-      return `<h2 class="sh2">UPRAVIT HRÁČE</h2><form class="col g8" data-f="edit"><label class="lbl" for="np">JMÉNO</label><input class="inp" id="np" name="name" maxlength="20" autocomplete="off" required value="${esc(sh.name)}"><span class="lbl">BARVA</span><div class="sw">${PALETTE.map(c => `<button type="button" data-a="pcolor" data-c="${c}" aria-label="Barva ${c}" aria-pressed="${c === sh.c}" style="background:${c}"></button>`).join('')}</div><span class="lbl">MOTIV TERČE</span><div class="thp">${boardMini(themeObj(sh.th), cleanImg(sh.img))}</div><div class="ths">${THEMES.map(t => `<button type="button" data-a="pth" data-k="${t.key}" aria-pressed="${sh.th === t.key}"><i style="background:${t.double[0]}"></i><i style="background:${t.single[1]}"></i><i style="background:${t.double[1]}"></i><span>${esc(t.name)}</span></button>`).join('')}<button type="button" data-a="pthOpen" aria-pressed="${!!sh.th && typeof sh.th === 'object'}"><span>+ ${sh.th && typeof sh.th === 'object' ? esc(sh.th.name) : 'VLASTNÍ'}</span></button></div>${sh.cust ? `<textarea class="ta" id="pthj" aria-label="Vlastní motiv">${esc(sh.cj || '')}</textarea>${sh.terr ? `<p class="note" role="alert" style="color:#FF7A7A;font-size:14px">${esc(sh.terr)}</p>` : ''}<button type="button" class="btn" data-a="pthApply">POUŽÍT VLASTNÍ MOTIV</button>` : ''}<span class="lbl">OBRÁZEK V TERČI</span>${sh.imgBusy ? '<p class="note">Zpracovávám obrázek…</p>' : ''}<div class="row2"><label class="btn" for="pimg">${sh.img ? 'JINÝ OBRÁZEK' : 'NAHRÁT OBRÁZEK'}</label>${sh.img ? '<button type="button" class="btn" data-a="pimgDel">ODEBRAT</button>' : ''}</div><input type="file" id="pimg" accept="image/*" hidden>${sh.img ? seg('PRŮHLEDNOST POLÍ', 'pimgMix', [['0.35', 'VÍC OBRÁZKU'], ['0.55', 'STŘED'], ['0.75', 'VÍC BAREV']], String(sh.img.mix), 'sm', 'pimgMix') : ''}${sh.imgErr ? `<p class="note" role="alert" style="color:#FF7A7A;font-size:14px">${esc(sh.imgErr)}</p>` : ''}<div class="row2"><button type="button" class="btn" data-a="closeSheet">ZRUŠIT</button><button type="submit" class="btn acc">ULOŽIT</button></div><button type="button" class="ghost" style="color:#FF7A7A" data-a="askDelP" data-id="${p.id}">SMAZAT HRÁČE</button></form>`;
+      return `<div style="display:flex;align-items:center;justify-content:space-between"><h2 class="sh2">UPRAVIT HRÁČE</h2><button type="button" class="ghost" style="color:#FF7A7A;width:auto;padding:0 4px" data-a="askDelP" data-id="${p.id}">SMAZAT</button></div><form class="col g8" data-f="edit"><label class="lbl" for="np">JMÉNO</label><input class="inp" id="np" name="name" maxlength="20" autocomplete="off" required value="${esc(sh.name)}"><span class="lbl">BARVA</span><div class="sw">${PALETTE.map(c => `<button type="button" data-a="pcolor" data-c="${c}" aria-label="Barva ${c}" aria-pressed="${c === sh.c}" style="background:${c}"></button>`).join('')}</div><span class="lbl">MOTIV TERČE</span><div class="thp">${boardMini(themeObj(sh.th), cleanImg(sh.img))}</div><div class="ths">${THEMES.map(t => `<button type="button" data-a="pth" data-k="${t.key}" aria-pressed="${sh.th === t.key}"><i style="background:${t.double[0]}"></i><i style="background:${t.single[1]}"></i><i style="background:${t.double[1]}"></i><span>${esc(t.name)}</span></button>`).join('')}<button type="button" data-a="pthOpen" aria-pressed="${!!sh.th && typeof sh.th === 'object'}"><span>+ ${sh.th && typeof sh.th === 'object' ? esc(sh.th.name) : 'VLASTNÍ'}</span></button></div>${sh.cust ? `<textarea class="ta" id="pthj" aria-label="Vlastní motiv">${esc(sh.cj || '')}</textarea>${sh.terr ? `<p class="note" role="alert" style="color:#FF7A7A;font-size:14px">${esc(sh.terr)}</p>` : ''}<button type="button" class="btn" data-a="pthApply">POUŽÍT VLASTNÍ MOTIV</button>` : ''}<span class="lbl">OBRÁZEK V TERČI</span>${sh.imgBusy ? '<p class="note">Zpracovávám obrázek…</p>' : ''}<div class="row2"><label class="btn" for="pimg">${sh.img ? 'JINÝ OBRÁZEK' : 'NAHRÁT OBRÁZEK'}</label>${sh.img ? '<button type="button" class="btn" data-a="pimgDel">ODEBRAT</button>' : ''}</div><input type="file" id="pimg" accept="image/*" hidden>${sh.img ? seg('PRŮHLEDNOST POLÍ', 'pimgMix', [['0.35', 'VÍC OBRÁZKU'], ['0.55', 'STŘED'], ['0.75', 'VÍC BAREV']], String(sh.img.mix), 'sm', 'pimgMix') : ''}${sh.imgErr ? `<p class="note" role="alert" style="color:#FF7A7A;font-size:14px">${esc(sh.imgErr)}</p>` : ''}<div class="row2"><button type="button" class="btn" data-a="closeSheet">ZRUŠIT</button><button type="submit" class="btn acc">ULOŽIT</button></div></form>`;
     }
     case 'pick': {
       const used = new Set(assigned(S.draft)), av = S.players.filter(p => !used.has(p.id));
@@ -1579,7 +1657,7 @@ const A = {
     S.sheet = null; BD.open = false;
     if (ds.v === 'game' && !S.current) return;
     S.view = ds.v;
-    if (ds.v === 'stats') S.stats.pid = null;
+    if (ds.v === 'stats' && !ds.keep) S.stats.pid = null;
     if (ds.v === 'game') wake(); else { releaseWake(); srShutdown(); }
     window.scrollTo(0, 0);
   },
@@ -1658,9 +1736,11 @@ const A = {
   },
   stats(ds) { S.stats.pid = ds.id; S.view = 'stats'; S.sheet = null; window.scrollTo(0, 0); },
   stab(ds) { S.stats.tab = ds.v; },
-  sback() { S.stats.pid = null; window.scrollTo(0, 0); },
+  sback() { S.stats.pid = null; S.stats.more = 0; window.scrollTo(0, 0); },
+  smore() { S.stats.more = (S.stats.more || 15) + 20; },
+  openM(ds) { S.mid = ds.id; S.view = 'match'; window.scrollTo(0, 0); },
   askDelM(ds) { const m = S.matches.find(x => x.id === ds.id); if (!m) return; S.sheet = {k: 'confirm', title: 'SMAZAT ZÁPAS?', text: esc(dstr(m.date) + ' · ' + typeTitle(m) + ' · ' + m.sides.map(s => s.name).join(', ')) + '. Zápas zmizí ze statistik' + (CL.on ? ' na všech telefonech v kanceláři.' : '.'), ok: 'delM', id: ds.id, okl: 'SMAZAT'}; },
-  delM(ds) { S.matches = S.matches.filter(m => m.id !== ds.id); LS.set(lk('.m'), S.matches); if (CL.on) clPush({k: 'v', gid: ds.id}); S.sheet = null; toast('Zápas smazán'); },
+  delM(ds) { if (S.view === 'match') S.view = 'stats'; S.matches = S.matches.filter(m => m.id !== ds.id); LS.set(lk('.m'), S.matches); if (CL.on) clPush({k: 'v', gid: ds.id}); S.sheet = null; toast('Zápas smazán'); },
   askReset() { const n = S.matches.length; S.sheet = {k: 'confirm', title: 'VYNULOVAT STATISTIKY?', text: 'Smaže se všech ' + n + ' ' + plural(n, 'odehraný zápas', 'odehrané zápasy', 'odehraných zápasů') + (CL.on ? ' celé kanceláře, na všech telefonech' : '') + '. Hráči zůstanou. Doporučuju nejdřív udělat export zálohy.', ok: 'resetStats', okl: 'VYNULOVAT'}; },
   resetStats() { if (CL.on) S.matches.forEach(m => clPush({k: 'v', gid: m.id})); S.matches = []; LS.set(lk('.m'), S.matches); S.sheet = null; toast('Statistiky vynulovány'); },
   spickOpen() { S.sheet = {k: 'spick'}; },
@@ -1682,7 +1762,8 @@ const A = {
     sh.terr = r.err.length ? 'Motiv použit, ale tyhle položky nebyly platné barvy a nahradily se výchozími: ' + [...new Set(r.err)].join(', ') + '.' : '';
   },
   pcolor(ds) { const i = document.getElementById('np'); if (i) S.sheet.name = i.value; S.sheet.c = ds.c; },
-  askDelP(ds) { const p = pl(ds.id); S.sheet = {k: 'confirm', title: 'SMAZAT ' + esc(p.name.toUpperCase()) + '?', text: 'Profil zmizí ze seznamu. Odehrané zápasy zůstanou v historii ostatních hráčů.', ok: 'delP', id: ds.id, okl: 'SMAZAT'}; },
+  askDelP(ds) { const p = pl(ds.id), n = S.matches.filter(m => sideOf(m, ds.id) >= 0).length; S.sheet = {k: 'delp', id: ds.id, name: p.name, n}; },
+  delPM(ds) { const del = S.matches.filter(m => sideOf(m, ds.id) >= 0); if (CL.on) del.forEach(m => clPush({k: 'v', gid: m.id})); S.matches = S.matches.filter(m => sideOf(m, ds.id) < 0); LS.set(lk('.m'), S.matches); A.delP(ds); toast('Hráč a jeho zápasy smazány'); },
   delP(ds) {
     S.players = S.players.filter(p => p.id !== ds.id); persistPlayers();
     if (S.draft) A.rmP({id: ds.id});
