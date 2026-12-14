@@ -1530,16 +1530,17 @@ function mChart(m, series) {
   return `<svg class="mch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh skóre po kolech">${grid}${lines}<text x="${W - 2}" y="${y(hi) + 10}" text-anchor="end">${hi}</text><text x="${W - 2}" y="${y(lo) - 3}" text-anchor="end">${lo}</text></svg>`;
 }
 function mChartBig(m, series, pts, sel, mode) {
-  const data = mode === 'pts' ? pts : series, W = 360, H = 230, L = 40, R = 12, T = 12, B = 24;
+  const o = mode === 'pts' ? 1 : 0, data = o ? pts.map(s => s.slice(1)) : series, W = 360, H = 230, L = 40, R = 12, T = 12, B = 24;
   const n = Math.max(2, ...data.map(s => s.length)), all = data.flat(), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
   const x = i => L + i * (W - L - R) / (n - 1), y = v => H - B - (v - lo) * (H - T - B) / (hi - lo || 1);
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = Math.round(lo + k * (hi - lo) / 4); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2A2D35"/><text x="4" y="${y(v) + 4}" text-anchor="start">${v}</text>`; }
   const step = Math.ceil(n / 10);
-  for (let i = mode === 'pts' ? 1 : 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
-  if (sel != null && sel < n) g += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H - B}" stroke="#FFD400" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  for (let i = 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${i + o}</text>`;
+  if (sel != null) sel -= o;
+  if (sel != null && sel >= 0 && sel < n) g += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H - B}" stroke="#FFD400" stroke-width="1.5" stroke-dasharray="4 3"/>`;
   const lines = data.map((sr, i) => `<polyline fill="none" stroke="${m.sides[i].color}" stroke-width="2.5" stroke-linejoin="round" points="${sr.map((v, j) => x(j).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>${sr.map((v, j) => `<circle cx="${x(j).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${j === sel ? 5 : 2.5}" fill="${m.sides[i].color}"/>`).join('')}`).join('');
-  return `<svg class="mch big" id="mchx" data-n="${n}" data-l="${L}" data-r="${R}" data-w="${W}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rozbalený graf – ťukni na kolo">${g}${lines}</svg>`;
+  return `<svg class="mch big" id="mchx" data-n="${n}" data-o="${o}" data-l="${L}" data-r="${R}" data-w="${W}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rozbalený graf – ťukni na kolo">${g}${lines}</svg>`;
 }
 function mExpanded(m, series, rounds) {
   const pts = m.sides.map((_, i) => [0].concat(m.turns.filter(t => t.s === i).map(t => m.type === 'cricket' ? (m.settings.cricketMode === 'noscore' ? t.mk : t.pts || t.mk) : (t.b ? 0 : t.pts))));
@@ -1801,7 +1802,7 @@ const A = {
   smore() { S.stats.more = (S.stats.more || 15) + 20; },
   openM(ds) { S.mid = ds.id; S.view = 'match'; S.mx = false; S.mxs = null; S.mxm = 'run'; window.scrollTo(0, 0); },
   mxTog() { S.mx = !S.mx; S.mxs = null; },
-  mxMode(ds) { S.mxm = ds.v; },
+  mxMode(ds) { S.mxm = ds.v; if (ds.v === 'pts' && S.mxs === 0) S.mxs = null; },
   askDelM(ds) { const m = S.matches.find(x => x.id === ds.id); if (!m) return; S.sheet = {k: 'confirm', title: 'SMAZAT ZÁPAS?', text: esc(dstr(m.date) + ' · ' + typeTitle(m) + ' · ' + m.sides.map(s => s.name).join(', ')) + '. Zápas zmizí ze statistik' + (CL.on ? ' na všech telefonech v kanceláři.' : '.'), ok: 'delM', id: ds.id, okl: 'SMAZAT'}; },
   delM(ds) { if (S.view === 'match') S.view = 'stats'; S.matches = S.matches.filter(m => m.id !== ds.id); LS.set(lk('.m'), S.matches); if (CL.on) clPush({k: 'v', gid: ds.id}); S.sheet = null; toast('Zápas smazán'); },
   askReset() { const n = S.matches.length; S.sheet = {k: 'confirm', title: 'VYNULOVAT STATISTIKY?', text: 'Smaže se všech ' + n + ' ' + plural(n, 'odehraný zápas', 'odehrané zápasy', 'odehraných zápasů') + (CL.on ? ' celé kanceláře, na všech telefonech' : '') + '. Hráči zůstanou. Doporučuju nejdřív udělat export zálohy.', ok: 'resetStats', okl: 'VYNULOVAT'}; },
@@ -1878,7 +1879,7 @@ document.addEventListener('click', e => {
   if (!sv) return;
   const r = sv.getBoundingClientRect(), W = +sv.dataset.w, L = +sv.dataset.l, R = +sv.dataset.r, n = +sv.dataset.n;
   const vx = (e.clientX - r.left) / r.width * W, i = Math.round((vx - L) / ((W - L - R) / (n - 1)));
-  S.mxs = Math.max(S.mxm === 'pts' ? 1 : 0, Math.min(n - 1, i)); render();
+  S.mxs = Math.max(0, Math.min(n - 1, i)) + (+sv.dataset.o || 0); render();
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.k;
