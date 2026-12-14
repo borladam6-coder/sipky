@@ -312,7 +312,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -637,10 +637,35 @@ function preview(g, n, m) {
 /* ---------- statistiky ---------- */
 const sideOf = (m, pid) => m.sides.findIndex(s => s.players.some(p => p.id === pid));
 const pMatches = (pid, type) => S.matches.filter(m => m.type === type && sideOf(m, pid) >= 0);
+/* X01 po šipkách: u každé šipky víme, kolik zbývalo. Nad CO_LINE = skórování, jinak zavírání. */
+const CO_LINE = 60;
+function x01Darts(m, pid) {
+  const st = m.settings, out = [], dIn = st.inMode === 'double';
+  let opened = !dIn;
+  m.turns.forEach(t => {
+    if (t.p !== pid) { return; }
+    let rem = t.rb;
+    t.d.forEach(([n, mm], k) => {
+      const val = n * mm, wasOpen = opened;
+      if (!opened && (n ? mm === 2 : false)) opened = true;
+      const v = t.b ? 0 : (wasOpen || opened ? val : 0);
+      const known = rem != null, sc = !known || rem > CO_LINE;
+      const att = known && opened && !!checkout(rem, 1, st.outMode);
+      out.push({rem, v, sc, att, fin: !!t.co && k === t.d.length - 1, lbl: dartLbl({n, m: mm})});
+      if (known && !t.b) rem -= wasOpen || opened ? val : 0;
+    });
+  });
+  return out;
+}
+function x01Sum(ds) {
+  const sc = ds.filter(d => d.sc), co = ds.filter(d => !d.sc), att = ds.filter(d => d.att);
+  const sp = sc.reduce((a, d) => a + d.v, 0), won = ds.some(d => d.fin);
+  return {sd: sc.length, sp, sAvg: sc.length ? sp / sc.length * 3 : NaN, coDarts: won ? co.length : null, att: att.length, hit: att.filter(d => d.fin).length, fin: ds.find(d => d.fin)};
+}
 function statsX01(pid) {
   const ms = pMatches(pid, 'x01');
   let darts = 0, pts = 0, f9d = 0, f9p = 0, coA = 0, coS = 0, hiCo = 0, b100 = 0, b140 = 0, b180 = 0, wins = 0, minD = Infinity, hiTurn = 0, d10 = 0, p10 = 0;
-  const per = [];
+  let sd = 0, sp = 0, att = 0, hit = 0, sd10 = 0, sp10 = 0; const per = [], coList = [], fins = {};
   for (const m of ms) {
     const si = sideOf(m, pid), ts = m.turns.filter(t => t.p === pid);
     let md = 0, mp = 0;
@@ -653,11 +678,16 @@ function statsX01(pid) {
       if (opened && checkout(t.rb, 3, m.settings.outMode)) { coA++; if (t.co) coS++; }
       if (t.co) hiCo = Math.max(hiCo, t.rb);
     });
-    if (md) per.push(mp / md * 3);
-    if (ms.indexOf(m) >= ms.length - 10) { d10 += md; p10 += mp; }
+    const xs = x01Sum(x01Darts(m, pid));
+    sd += xs.sd; sp += xs.sp; att += xs.att; hit += xs.hit;
+    if (xs.coDarts != null) coList.push(xs.coDarts);
+    if (xs.fin) fins[xs.fin.lbl] = (fins[xs.fin.lbl] || 0) + 1;
+    if (xs.sd) per.push(xs.sAvg);
+    if (ms.indexOf(m) >= ms.length - 10) { d10 += md; p10 += mp; sd10 += xs.sd; sp10 += xs.sp; }
     if (m.winner === si) { wins++; minD = Math.min(minD, m.turns.filter(t => t.s === si).reduce((a, t) => a + t.d.length, 0)); }
   }
-  return {games: ms.length, wins, hiTurn, avg10: d10 ? p10 / d10 * 3 : NaN, avg: darts ? pts / darts * 3 : NaN, f9: f9d ? f9p / f9d * 3 : NaN, coA, coS, hiCo, b100, b140, b180, minD, per: per.slice(-10)};
+  const top = Object.entries(fins).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return {games: ms.length, wins, hiTurn, sAvg: sd ? sp / sd * 3 : NaN, sDart: sd ? sp / sd : NaN, sAvg10: sd10 ? sp10 / sd10 * 3 : NaN, coDarts: coList.length ? coList.reduce((a, b) => a + b, 0) / coList.length : NaN, coN: coList.length, att, hit, dbl: att ? hit / att * 100 : NaN, top, avg10: d10 ? p10 / d10 * 3 : NaN, avg: darts ? pts / darts * 3 : NaN, f9: f9d ? f9p / f9d * 3 : NaN, coA, coS, hiCo, b100, b140, b180, minD, per: per.slice(-10)};
 }
 function statsCricket(pid) {
   const ms = pMatches(pid, 'cricket');
@@ -1450,7 +1480,8 @@ V.result = () => {
   const w = g.sides[g.winner], darts = g.turns.filter(t => t.s === g.winner).reduce((a, t) => a + t.d.length, 0);
   const pline = (s, i) => s.players.map(p => {
     const ts = g.turns.filter(t => t.p === p.id && t.s === i), d = ts.reduce((a, t) => a + t.d.length, 0), pts = ts.reduce((a, t) => a + t.pts, 0), mk = ts.reduce((a, t) => a + t.mk, 0);
-    const v = g.type === 'x01' ? 'Ø ' + fmt(d ? pts / d * 3 : NaN) : g.type === 'cricket' ? 'MPR ' + fmt(ts.length ? mk / ts.length : NaN, 2) : 'Ø/kolo ' + fmt(ts.length ? pts / ts.length : NaN);
+    const xs = g.type === 'x01' ? x01Sum(x01Darts(g, p.id)) : null;
+    const v = g.type === 'x01' ? 'Ø ' + fmt(xs.sd ? xs.sAvg : (d ? pts / d * 3 : NaN)) + (xs.coDarts != null ? ' · NA ZAVŘ. ' + xs.coDarts + ' Š.' : '') : g.type === 'cricket' ? 'MPR ' + fmt(ts.length ? mk / ts.length : NaN, 2) : 'Ø/kolo ' + fmt(ts.length ? pts / ts.length : NaN);
     return (s.team ? esc(p.name) + ' ' : '') + v + (s.team ? '' : ' · ' + d + ' ' + plural(d, 'šipka', 'šipky', 'šipek'));
   }).join(' · ');
   return `<div class="app"><header class="win"><span class="lbl" style="color:#0A0B0F">VÍTĚZ</span><h1>${esc(w.name)}</h1><p>${esc(g.info)} · ${darts} ${plural(darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</p></header>
@@ -1469,7 +1500,8 @@ const mSet = m => m.type === 'x01' ? m.settings.start + ' · ' + ({single: 'SING
 function mSide(m, i) {
   const ts = m.turns.filter(t => t.s === i), d = ts.reduce((a, t) => a + t.d.length, 0), pts = ts.reduce((a, t) => a + (t.b ? 0 : t.pts), 0), mk = ts.reduce((a, t) => a + t.mk, 0);
   const co = m.type === 'x01' ? ts.filter(t => t.co).map(t => t.pts)[0] : null;
-  return {darts: d, turns: ts.length, avg: m.type === 'cricket' ? (ts.length ? mk / ts.length : NaN) : m.type === 'x01' ? (d ? pts / d * 3 : NaN) : (ts.length ? pts / ts.length : NaN), hi: Math.max(0, ...ts.map(t => m.type === 'cricket' ? t.mk : (t.b ? 0 : t.pts))), co};
+  const xs = m.type === 'x01' ? x01Sum(x01Darts(m, (m.sides[i].players[0] || {}).id)) : null;
+  return {darts: d, turns: ts.length, coDarts: xs ? xs.coDarts : null, avg: m.type === 'cricket' ? (ts.length ? mk / ts.length : NaN) : m.type === 'x01' ? (xs.sd ? xs.sAvg : (d ? pts / d * 3 : NaN)) : (ts.length ? pts / ts.length : NaN), hi: Math.max(0, ...ts.map(t => m.type === 'cricket' ? t.mk : (t.b ? 0 : t.pts))), co};
 }
 function mPlaces(m) {
   if (m.places && m.places.length === m.sides.length) return m.places;
@@ -1527,7 +1559,7 @@ V.match = () => {
   const {rounds, series} = mRounds(m), places = mPlaces(m), min = m.startedAt ? Math.max(1, Math.round((m.date - m.startedAt) / 60000)) : null;
   const pname = (s, pid) => { const p = s.players.find(x => x.id === pid); return p ? p.name : s.name; };
   const lbl = m.type === 'cricket' ? 'MPR' : m.type === 'x01' ? 'Ø' : 'Ø/KOLO';
-  const res = places.map((i, k) => { const s = m.sides[i], x = mSide(m, i); return `<div class="mres" style="--c:${s.color}"><b>${m.sides.length > 1 ? k + 1 + '.' : ''}</b><div><span>${esc(s.name)}</span><small>${lbl} ${fmt(x.avg, m.type === 'cricket' ? 2 : 1)} · MAX ${x.hi} · ${x.darts} ${plural(x.darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}${x.co ? ' · ZAVŘENÍ ' + x.co : ''}</small></div><strong>${esc(String(s.fin))}</strong></div>`; }).join('');
+  const res = places.map((i, k) => { const s = m.sides[i], x = mSide(m, i); return `<div class="mres" style="--c:${s.color}"><b>${m.sides.length > 1 ? k + 1 + '.' : ''}</b><div><span>${esc(s.name)}</span><small>${lbl} ${fmt(x.avg, m.type === 'cricket' ? 2 : 1)} · MAX ${x.hi} · ${x.darts} ${plural(x.darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}${x.co ? ' · ZAVŘENÍ ' + x.co : ''}${x.coDarts != null ? ' · NA ZAVŘ. ' + x.coDarts + ' Š.' : ''}</small></div><strong>${esc(String(s.fin))}</strong></div>`; }).join('');
   const rr = rounds.map(r => `<section class="mrd"><h3>KOLO ${r.n}</h3>${r.rows.map(({t, v}) => { const s = m.sides[t.s]; const right = t.co ? '<b class="w">' + (m.type === 'x01' ? 'ZAVŘENO' : 'HOTOVO') + '</b>' : t.b ? '<b class="l">BUST</b> · ' + v : (m.type === 'cricket' ? (t.mk ? t.mk + '× ' : '') + (t.pts ? '+' + t.pts + ' B.' : '') : '+' + t.pts) + (m.type === 'x01' ? ' · ' + v : m.type === 'countup' ? ' · ' + v : ''); return `<div class="mtr" style="--c:${s.color}"><span class="nm">${esc(s.team ? pname(s, t.p) : s.name)}</span><span class="ds">${t.d.map(([n, mm]) => `<i class="${n && mm === 3 ? 't3' : n && mm === 2 ? 't2' : ''}">${dartLbl({n, m: mm})}</i>`).join('')}</span><span class="rt">${right || '–'}</span></div>`; }).join('')}</section>`).join('');
   return `<div class="app"><header class="shdr"><button class="ib" data-a="go" data-v="stats" data-keep="1" aria-label="Zpět" style="margin-left:-12px">${IC.back}</button><h1 style="flex:1;font-size:28px">${mSet(m)}</h1></header>
   <main class="col g14" style="padding:0 16px 24px;flex:1"><p class="clst" style="margin:-6px 0 0">${dayLbl(m.date)} ${hm(m.startedAt || m.date)}${min ? ' · ' + min + ' MIN' : ''} · ${m.sides.length} ${plural(m.sides.length, 'HRÁČ', 'HRÁČI', 'HRÁČŮ')}${m.settings.noStats ? ' · BEZ STATISTIK' : ''}</p>
@@ -1538,13 +1570,13 @@ V.match = () => {
 };
 function statsOverview(tab) {
   const M = {
-    x01: {f: statsX01, key: 'avg', cols: [['AVG', x => fmt(x.avg), x => x.avg], ['Ø 10 HER', x => fmt(x.avg10), x => x.avg10], ['MAX KOLO', x => x.hiTurn || '–', x => x.hiTurn], ['ZAVŘENÍ', x => x.hiCo || '–', x => x.hiCo]], note: 'Žebříček podle průměru na 3 šipky'},
+    x01: {f: statsX01, key: 'sAvg', cols: [['Ø 3 ŠIPKY', x => fmt(x.sAvg), x => x.sAvg], ['Ø ŠIPKA', x => fmt(x.sDart, 2), x => x.sDart], ['NA ZAVŘENÍ', x => x.coN ? fmt(x.coDarts) : '–', x => x.coN ? x.coDarts : null, 'lo'], ['ZAVÍR. %', x => x.att ? fmt(x.dbl) + ' %' : '–', x => x.att ? x.dbl : null]], note: 'Žebříček podle průměru na 3 šipky'},
     cricket: {f: statsCricket, key: 'mpr', cols: [['MPR', x => fmt(x.mpr, 2), x => x.mpr], ['MPR 10 HER', x => fmt(x.mpr10, 2), x => x.mpr10], ['MAX KOLO', x => x.hiMk, x => x.hiMk], ['VÝHRY', x => Math.round(x.wins / x.games * 100) + ' %', x => x.wins / x.games]], note: 'Žebříček podle zásahů na kolo (MPR)'},
     countup: {f: statsCU, key: 'perRound', cols: [['Ø KOLO', x => fmt(x.perRound), x => x.perRound], ['Ø 10 HER', x => fmt(x.perRound10), x => x.perRound10], ['MAX KOLO', x => x.hiTurn, x => x.hiTurn], ['MAX HRA', x => x.hi, x => x.hi]], note: 'Žebříček podle průměru na kolo'}
   }[tab];
   const rows = S.players.map(p => ({p, x: M.f(p.id)})), played = rows.filter(r => r.x.games).sort((a, b) => (b.x[M.key] || 0) - (a.x[M.key] || 0)), idle = rows.filter(r => !r.x.games);
-  const best = M.cols.map(c => Math.max(...played.map(r => +c[2](r.x) || 0)));
-  const card = (r, i) => `<button class="stc" data-a="stats" data-id="${r.p.id}" style="--pc:${r.p.color}"><div class="stc-h"><span class="rk${i === 0 ? ' gold' : ''}">${i + 1}</span><b>${esc(r.p.name)}</b><small>${r.x.games} ${plural(r.x.games, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')} · ${r.x.wins} ${plural(r.x.wins, 'VÝHRA', 'VÝHRY', 'VÝHER')}</small>${IC.chev}</div><div class="stc-g">${M.cols.map((c, j) => `<div class="${played.length > 1 && best[j] > 0 && +c[2](r.x) === best[j] ? 'best' : ''}"><span>${c[0]}</span><b>${c[1](r.x)}</b></div>`).join('')}</div></button>`;
+  const best = M.cols.map(c => { const v = played.map(r => c[2](r.x)).filter(v => v != null && Number.isFinite(+v) && +v > 0).map(Number); return v.length ? (c[3] === 'lo' ? Math.min(...v) : Math.max(...v)) : null; });
+  const card = (r, i) => `<button class="stc" data-a="stats" data-id="${r.p.id}" style="--pc:${r.p.color}"><div class="stc-h"><span class="rk${i === 0 ? ' gold' : ''}">${i + 1}</span><b>${esc(r.p.name)}</b><small>${r.x.games} ${plural(r.x.games, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')} · ${r.x.wins} ${plural(r.x.wins, 'VÝHRA', 'VÝHRY', 'VÝHER')}</small>${IC.chev}</div><div class="stc-g">${M.cols.map((c, j) => `<div class="${played.length > 1 && best[j] != null && c[2](r.x) != null && +c[2](r.x) === best[j] ? 'best' : ''}"><span>${c[0]}</span><b>${c[1](r.x)}</b></div>`).join('')}</div></button>`;
   const body = played.length ? `${played.map(card).join('')}` : `<div class="empty" style="padding:20px 0"><b>ZATÍM ŽÁDNÁ HRA</b><p class="note">Statistiky se ukážou po prvním odehraném zápase.</p></div>`;
   const rest = idle.length ? `<p class="note" style="margin-top:14px">ZATÍM NEHRÁLI: ${idle.map(r => `<button class="lnk" data-a="stats" data-id="${r.p.id}">${esc(r.p.name)}</button>`).join(', ')}</p>` : '';
   return `<div class="app"><header class="shdr"><h1>STATISTIKY</h1></header><main class="col" style="padding:4px 16px 24px;flex:1;gap:0">${seg('', 'tab', [['x01', 'X01'], ['cricket', 'CRICKET'], ['countup', 'COUNT UP']], tab, 'sm', 'stab')}<div style="height:10px"></div>${body}${rest}</main>${nav('stats')}</div>`;
@@ -1562,8 +1594,10 @@ V.stats = () => {
     else {
       const mx = Math.max(...x.per), mn = Math.min(...x.per);
       const bars = x.per.map(v => `<i style="height:${Math.round(15 + 85 * (mx > mn ? (v - mn) / (mx - mn) : 1))}%"></i>`).join('');
-      body = `<section class="shero"><div class="col"><span class="lbl">Ø NA 3 ŠIPKY</span><span class="big">${fmt(x.avg)}</span></div><div class="col g8"><div class="bars" role="img" aria-label="Průměr v posledních zápasech od ${fmt(mn)} do ${fmt(mx)}">${bars}</div><span class="lbl" style="font-size:11px;letter-spacing:1.5px;text-align:right">POSLEDNÍCH ${x.per.length} ${plural(x.per.length, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')}</span></div></section>` +
-        list([['Zápasy / výhry', x.games + ' / ' + x.wins], ['Ø posledních 10 zápasů', fmt(x.avg10)], ['Nejvyšší kolo', x.hiTurn || '–'], ['Ø prvních 9 šipek', fmt(x.f9)], ['Úspěšnost zavření', x.coA ? Math.round(x.coS / x.coA * 100) + ' % (' + x.coS + '/' + x.coA + ')' : '–'], ['Nejvyšší zavření', x.hiCo || '–'], ['100–139', x.b100], ['140–179', x.b140], ['180', x.b180], ['Nejméně šipek na výhru', Number.isFinite(x.minD) ? x.minD : '–']]);
+      body = `<section class="shero"><div class="col"><span class="lbl">Ø NA 3 ŠIPKY · NAD ${CO_LINE}</span><span class="big">${fmt(x.sAvg)}</span></div><div class="col g8"><div class="bars" role="img" aria-label="Průměr v posledních zápasech od ${fmt(mn)} do ${fmt(mx)}">${bars}</div><span class="lbl" style="font-size:11px;letter-spacing:1.5px;text-align:right">POSLEDNÍCH ${x.per.length} ${plural(x.per.length, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')}</span></div></section>` +
+        `<h2 class="lbl" style="margin-top:6px">SKÓROVÁNÍ · ZBÝVÁ VÍC NEŽ ${CO_LINE}</h2>` + list([['Ø na šipku', fmt(x.sDart, 2)], ['Ø na 3 šipky', fmt(x.sAvg)], ['Ø prvních 9 šipek', fmt(x.f9)], ['Ø posledních 10 zápasů', fmt(x.sAvg10)], ['Nejvyšší kolo', x.hiTurn || '–'], ['100–139 / 140–179 / 180', x.b100 + ' / ' + x.b140 + ' / ' + x.b180]]) +
+        `<h2 class="lbl" style="margin-top:6px">ZAVÍRÁNÍ · ${CO_LINE} A MÉNĚ</h2>` + list([['Ø šipek na zavření', x.coN ? fmt(x.coDarts) + ' (' + x.coN + '×)' : '–'], ['Úspěšnost na zavírací šipku', x.att ? fmt(x.dbl) + ' % (' + x.hit + '/' + x.att + ')' : '–'], ['Nejčastější zavření', x.top.length ? x.top.map(([l, n]) => l + ' ' + n + '×').join(', ') : '–'], ['Nejvyšší zavření', x.hiCo || '–']]) +
+        `<h2 class="lbl" style="margin-top:6px">CELKEM</h2>` + list([['Zápasy / výhry', x.games + ' / ' + x.wins], ['Ø všech šipek (3 šipky)', fmt(x.avg)], ['Nejméně šipek na výhru', Number.isFinite(x.minD) ? x.minD : '–']]);
     }
   } else if (tab === 'cricket') {
     const c = statsCricket(p.id);
