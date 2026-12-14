@@ -224,6 +224,20 @@ button:disabled{cursor:default}
 .bars{height:70px;display:flex;align-items:flex-end;gap:3px}
 .bars i{flex:1;background:#3A3D46;display:block}
 .bars i:last-child{background:var(--acc)}
+.shs{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:baseline;justify-content:end;padding-bottom:6px}.shs span{font:700 11px var(--cd);letter-spacing:1.5px;color:var(--mut);text-align:right}.shs b{font:italic 800 28px/1 var(--cd)}
+.fch{width:100%;height:auto;background:var(--s1);display:block}.fch text{fill:#8C909A;font:700 10px var(--cd)}.fch .hit{cursor:pointer}
+.ftr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ftr div{background:var(--s1);padding:7px 10px}.ftr span{display:block;font:700 10px var(--cd);letter-spacing:1.2px;color:var(--mut)}.ftr b{font:italic 800 24px/1.1 var(--cd)}.ftr .up b{color:#2EE08F}.ftr .dn b{color:#FF7A7A}
+.recg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.recg button{background:var(--s1);border-top:3px solid var(--acc);padding:8px 10px 8px;text-align:left;display:flex;flex-direction:column;transition:transform .12s}.recg button:active{transform:scale(.97)}
+.recg span{font:700 10px var(--cd);letter-spacing:1.2px;color:var(--mut)}.recg b{font:italic 800 34px/1 var(--cd);color:var(--acc);margin:3px 0 1px}.recg small{font:700 11px var(--cd);color:var(--mut);letter-spacing:1px}
+.hmap{width:100%;max-width:420px;align-self:center;height:auto;display:block}.hmap .hl text{fill:#A3A7B0;font:800 17px var(--cd)}
+.htop{display:flex;flex-wrap:wrap;gap:4px}.htop div{background:var(--s1);padding:5px 10px;display:flex;gap:8px;align-items:baseline}.htop b{font:italic 800 20px var(--cd);color:#FFB21F}.htop span{font:700 13px var(--cd);color:var(--mut)}.htop .ms b{color:var(--mut)}
+.hhw{background:var(--s1)}.hhc{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-left:4px solid var(--c)}.hhc span{flex:1;min-width:0;display:flex;flex-direction:column}.hhc b{font:italic 800 20px/1.1 var(--cd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hhc small{font:700 12px var(--cd);letter-spacing:1px;color:var(--mut)}
+.hhc strong{font:italic 800 30px var(--cd);white-space:nowrap}.hhc em{font-style:normal}.hhc .w{color:#2EE08F}.hhc .l{color:#FF7A7A}.hhb{height:4px;background:#5A2A2E}.hhb i{display:block;height:100%;background:#2EE08F}
+.recn{padding:14px 20px 4px;display:flex;flex-direction:column;gap:4px}.recn div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;background:var(--s1);border-left:4px solid var(--acc);padding:8px 12px}
+.recn div b{font:italic 800 18px var(--cd);text-transform:uppercase}.recn div span{font:700 12px var(--cd);letter-spacing:1px;color:var(--mut)}.recn div strong{grid-row:1/3;grid-column:3;font:italic 800 32px var(--cd);color:var(--acc)}.recn div small{grid-column:1/3;font:700 11px var(--cd);letter-spacing:1px;color:var(--mut)}
+.flash.rec{background:linear-gradient(90deg,#FFD400,#FFB21F);box-shadow:0 0 0 3px #0A0B0F,0 0 0 5px #FFD400;animation:fl .22s ease-out,recp 1.1s ease-in-out 2}
+@keyframes recp{50%{transform:translateX(-50%) scale(1.04)}}
+.gmr.tr b{font-size:38px}
 .stc{display:block;width:100%;text-align:left;background:var(--s1);border-left:4px solid var(--pc);padding:12px 12px 12px 14px;margin-top:8px;transition:transform .12s}
 .stc:active{transform:scale(.98)}
 .stc-h{display:flex;align-items:center;gap:10px}
@@ -312,7 +326,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -500,17 +514,25 @@ function checkout(r, k, out) {
 }
 
 /* ---------- hra ---------- */
+/* Tréninky: Kolem terče (1→20→BULL, double +2, triple +3) a Náhodná zavření na double. Neukládají se. */
+const TRAIN = {atc: 1, cotr: 1};
+const ATC = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25];
+const CORNG = {'60': [2, 60, '2–60'], '100': [61, 100, '61–100'], mix: [2, 100, '2–100']};
+const cotrT = st => { const r = CORNG[st.range] || CORNG['60']; return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1)); };
+const atcLbl = i => i >= ATC.length ? 'HOTOVO' : ATC[i] === 25 ? 'BULL' : String(ATC[i]);
 function newGame(type, settings, sides) {
   const g = {id: uid(), type, settings, startedAt: Date.now(),
     sides: sides.map(s => ({name: s.name, color: s.color, team: s.team, players: s.players, pIdx: 0, rem: settings.start || 0, opened: settings.inMode !== 'double', marks: {20:0,19:0,18:0,17:0,16:0,15:0,25:0}, points: 0, score: 0})),
     turns: [], cur: 0, darts: [], tStartRem: 0, tStartOpened: true, tPts: 0, tMarks: 0, finished: false, winner: null, info: '', history: []};
+  if (type === 'atc') g.sides.forEach(s => { s.tg = 0; });
+  if (type === 'cotr') g.sides.forEach(s => { s.rem = cotrT(settings); s.hit = 0; s.tries = 0; s.hd = 0; });
   beginTurn(g);
   return g;
 }
 function beginTurn(g) { const s = g.sides[g.cur]; g.darts = []; g.tStartRem = s.rem; g.tStartOpened = s.opened; g.tPts = 0; g.tMarks = 0; }
 function curPlayer(g, si = g.cur) { const s = g.sides[si]; return s.players[s.pIdx % s.players.length]; }
 const roundNo = g => g.rnd || Math.floor(g.turns.length / g.sides.length) + 1;
-const placeKey = (g, i) => { const s = g.sides[i]; if (g.type === 'x01') return s.rem; if (g.type === 'countup') return -s.score; if (g.settings.cricketMode === 'cutthroat') return s.points; if (g.settings.cricketMode === 'noscore') return -CR.filter(t => s.marks[t] >= 3).length; return -s.points; };
+const placeKey = (g, i) => { const s = g.sides[i]; if (g.type === 'x01') return s.rem; if (g.type === 'atc') return -s.tg; if (g.type === 'cotr') return -s.hit * 1000 + s.hd; if (g.type === 'countup') return -s.score; if (g.settings.cricketMode === 'cutthroat') return s.points; if (g.settings.cricketMode === 'noscore') return -CR.filter(t => s.marks[t] >= 3).length; return -s.points; };
 /* Někdo dohrál: bez dohrávání hra končí, s dohráváním se hraje dál o další místa, dokud nezbude jeden. */
 function sideDone(g, s, info) {
   const i = g.sides.indexOf(s);
@@ -551,6 +573,16 @@ function throwDart(n, m) {
     g.darts.push({n, m, c});
     if (bust) { s.rem = g.tStartRem; s.opened = g.tStartOpened; const nm = s.name; endTurn(g, {bust: true}); setFlash('BUST · ' + nm + ' zůstává na ' + s.rem, 'bust', 2600); }
     else { s.rem = nr; g.tPts += c; if (win) sideDone(g, s, 'ZAVŘENO ' + dartLbl({n, m})); else if (g.darts.length === 3) endTurn(g); }
+  } else if (g.type === 'atc') {
+    const tgt = ATC[s.tg], hit = n > 0 && n === tgt, adv = hit ? (tgt === 25 ? 1 : m) : 0;
+    g.darts.push({n, m, c: adv}); g.tPts += adv;
+    if (hit && tgt === 25) { s.tg = ATC.length; const d = sideAgg(g, g.cur).d + g.darts.length; sideDone(g, s, 'KOLEM TERČE · ' + d + ' ' + plural(d, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')); }
+    else { s.tg = Math.min(ATC.length - 1, s.tg + adv); if (g.darts.length === 3) endTurn(g); }
+  } else if (g.type === 'cotr') {
+    const nr = s.rem - v, win = nr === 0 && m === 2, bust = nr < 0 || nr === 1 || (nr === 0 && m !== 2);
+    g.darts.push({n, m, c: bust ? 0 : v});
+    if (!bust) { s.rem = nr; g.tPts += v; }
+    if (win || bust || g.darts.length === 3) cotrNext(g, s, win, bust);
   } else if (g.type === 'countup') {
     s.score += v; g.tPts += v; g.darts.push({n, m, c: v});
     if (st.end === 'target' && s.score >= st.target) sideDone(g, s, 'CÍL ' + st.target + ' · ' + s.score + ' BODŮ');
@@ -571,6 +603,15 @@ function throwDart(n, m) {
   }
   persistCurrent(); buzz();
 }
+function cotrNext(g, s, win, bust) {
+  const was = g.tStartRem, left = s.rem, nm = s.name, st = g.settings;
+  s.tries++; if (win) { s.hit++; s.hd += g.darts.length; }
+  s.rem = cotrT(st);
+  endTurn(g, {bust, co: win});
+  if (win) setFlash('ZAVŘENO ' + was + ' · ' + nm, 'hot', 1800);
+  else setFlash((bust ? 'BUST' : 'NEZAVŘENO · ZBYLO ' + left) + ' · ' + nm, bust ? 'bust' : 'info', 1800);
+  if (g.sides.every(x => x.tries >= st.n)) { rankRest(g); const w = g.sides[g.places[0]]; finish(g, g.places[0], 'ZAVŘENO ' + w.hit + ' Z ' + st.n); }
+}
 function cuRoundsEnd(g) {
   const st = g.settings, ns = g.sides.length;
   if (st.end !== 'rounds' || g.turns.length % ns || g.turns.length / ns < st.rounds) return;
@@ -587,6 +628,7 @@ function endTurn(g, o = {}) {
     if (g.type === 'cricket') setFlash(nm + ' · ' + g.tMarks + ' ' + plural(g.tMarks, 'ZÁSAH', 'ZÁSAHY', 'ZÁSAHŮ') + (g.tPts && g.settings.cricketMode === 'standard' ? ' · +' + g.tPts + ' B.' : ''), 'info');
     else if (g.tPts === 180) setFlash('180! · ' + nm, 'hot', 2600);
     else setFlash(nm + ' · ' + g.tPts + ' ' + plural(g.tPts, 'BOD', 'BODY', 'BODŮ'), g.tPts >= 100 ? 'hot' : 'info');
+    liveRec(g, p);
   }
   s.pIdx++;
   const prev = g.cur, n = g.sides.length;
@@ -595,18 +637,33 @@ function endTurn(g, o = {}) {
   if (g.cur <= prev) g.rnd = (g.rnd || Math.floor((g.turns.length - 1) / n) + 1) + 1;
   beginTurn(g);
 }
+/* Nejvyšší kolo hráče – když překoná svůj rekord, vyskočí oznámení */
+function liveRec(g, p) {
+  if (REPLAY || g.settings.noStats || TRAIN[g.type] || isBot(p.id) || !pl(p.id)) return;
+  const cr = g.type === 'cricket', tv = t => cr ? t.mk : (t.b ? 0 : t.pts), val = cr ? g.tMarks : g.tPts;
+  if (!(val > 0)) return;
+  const ms = pMatches(p.id, g.type);
+  if (!ms.length) return;
+  let best = 0;
+  ms.forEach(m => m.turns.forEach(t => { if (t.p === p.id) best = Math.max(best, tv(t)); }));
+  g.turns.slice(0, -1).forEach(t => { if (t.p === p.id) best = Math.max(best, tv(t)); });
+  if (val > best) setFlash('NOVÝ REKORD · ' + p.name + ' · ' + val + ' ' + (cr ? plural(val, 'ZÁSAH', 'ZÁSAHY', 'ZÁSAHŮ') : plural(val, 'BOD', 'BODY', 'BODŮ')) + ' V KOLE', 'rec', 3400);
+}
 function finish(g, wi, info) {
   g.finished = true; g.winner = wi; g.info = info;
   if (REPLAY) return;
   const m = {id: g.id, type: g.type, settings: g.settings, date: Date.now(), startedAt: g.startedAt, winner: wi, info, places: g.places && g.places.length ? g.places.slice() : undefined, turns: g.turns,
     sides: g.sides.map(s => ({name: s.name, color: s.color, team: s.team, players: s.players, fin: finalVal(g, s)}))};
-  if (!g.settings.noStats) { S.matches.push(m); persistMatch(m); } else if (CL.on && g.cloud) clMatchDone(m);
-  if (g.settings.noStats) toast('Hra se nezapočítala do statistik');
+  if (TRAIN[g.type]) {}
+  else if (!g.settings.noStats) { S.matches.push(m); persistMatch(m); } else if (CL.on && g.cloud) clMatchDone(m);
+  if (g.settings.noStats && !TRAIN[g.type]) toast('Hra se nezapočítala do statistik');
   S.result = stripHist(g); S.current = null; persistCurrent();
   S.view = 'result'; S.sheet = null; S.flash = null; releaseWake(); srShutdown();
 }
 function finalVal(g, s) {
   if (g.type === 'x01') return s.rem;
+  if (g.type === 'atc') return s.tg >= ATC.length ? '✓' : atcLbl(s.tg);
+  if (g.type === 'cotr') return s.hit + '/' + s.tries;
   if (g.type === 'countup') return s.score;
   return g.settings.cricketMode === 'noscore' ? CR.filter(t => s.marks[t] >= 3).length + '/7' : s.points;
 }
@@ -626,6 +683,8 @@ function preview(g, n, m) {
     return {t: 'ZBUDE ' + nr};
   }
   if (g.type === 'countup') return {t: 'CELKEM ' + (s.score + v)};
+  if (g.type === 'atc') { const tgt = ATC[s.tg]; if (!n || n !== tgt) return {t: 'MIMO CÍL'}; if (tgt === 25) return {t: 'HOTOVO', c: 'win'}; const to = Math.min(ATC.length - 1, s.tg + m); return {t: 'DALŠÍ ' + atcLbl(to)}; }
+  if (g.type === 'cotr') { const nr = s.rem - v; if (nr < 0 || nr === 1 || (nr === 0 && m !== 2)) return {t: 'BUST', c: 'bad'}; return nr === 0 ? {t: 'ZAVŘENO', c: 'win'} : {t: 'ZBUDE ' + nr}; }
   if (!CR.includes(n)) return {t: 'NEPOČÍTÁ SE'};
   const need = Math.max(0, 3 - s.marks[n]), close = Math.min(m, need), extra = m - close;
   const open = g.sides.filter(o => o !== s && o.marks[n] < 3), parts = [];
@@ -712,22 +771,89 @@ function statsCU(pid) {
   }
   return {games: ms.length, wins, hi, hiTurn, perRound10: t10 ? p10 / t10 : NaN, perGame: ms.length ? pts / ms.length : NaN, perRound: turns ? pts / turns : NaN};
 }
-function h2h(pid) {
+/* Forma: průměr v každém zápase (posledních 30) */
+function formOf(pid, type) {
+  return pMatches(pid, type).map(m => {
+    const ts = m.turns.filter(t => t.p === pid);
+    let v = NaN;
+    if (type === 'x01') { const xs = x01Sum(x01Darts(m, pid)); v = xs.sd ? xs.sAvg : NaN; }
+    else if (type === 'cricket') v = ts.length ? ts.reduce((a, t) => a + t.mk, 0) / ts.length : NaN;
+    else v = ts.length ? ts.reduce((a, t) => a + t.pts, 0) / ts.length : NaN;
+    return {v, id: m.id, date: m.date};
+  }).filter(x => Number.isFinite(x.v)).slice(-30);
+}
+/* Vzájemné zápasy v daném typu hry */
+function h2hT(pid, type) {
   const map = {};
   for (const m of S.matches) {
+    if (m.type !== type) continue;
     const si = sideOf(m, pid);
-    if (si < 0 || m.winner == null) continue;
+    if (si < 0 || m.winner == null || m.sides.length < 2) continue;
+    const pp = mPlaces(m), me = mSide(m, si);
     m.sides.forEach((s, j) => {
       if (j === si) return;
+      const op = mSide(m, j);
       s.players.forEach(q => {
-        const r = map[q.id] || (map[q.id] = {id: q.id, name: q.name, w: 0, l: 0});
-        if (m.winner === si) r.w++; else if (m.winner === j) r.l++;
+        if (q.id === pid) return;
+        const r = map[q.id] || (map[q.id] = {id: q.id, name: q.name, w: 0, l: 0, ma: [], oa: [], ms: []});
+        if (pp.indexOf(si) < pp.indexOf(j)) r.w++; else r.l++;
+        if (Number.isFinite(me.avg)) r.ma.push(me.avg);
+        if (Number.isFinite(op.avg)) r.oa.push(op.avg);
+        r.ms.push(m);
       });
     });
   }
-  return Object.values(map).map(r => ({...r, name: (pl(r.id) || r).name})).sort((a, b) => (b.w + b.l) - (a.w + a.l));
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+  return Object.values(map).map(r => { const q = pl(r.id); return {...r, name: q ? q.name : r.name, color: q ? q.color : '#8C909A', my: mean(r.ma), op: mean(r.oa), ms: r.ms.reverse()}; }).sort((a, b) => (b.w + b.l) - (a.w + a.l) || b.ms[0].date - a.ms[0].date);
 }
-const typeTitle = g => g.type === 'x01' ? String(g.settings.start) : g.type === 'cricket' ? 'CRICKET' : 'COUNT UP';
+/* Kam hráč hází: počty zásahů každého pole */
+function heatOf(pid, type) {
+  const c = {}; let n = 0, miss = 0;
+  pMatches(pid, type).forEach(m => m.turns.forEach(t => { if (t.p !== pid) return; t.d.forEach(([dn, dm]) => { n++; if (!dn) { miss++; return; } const k = dn + '_' + dm; c[k] = (c[k] || 0) + 1; }); }));
+  return {c, n, miss};
+}
+/* Osobní rekordy */
+const RECS = {
+  x01: [['hiTurn', 'NEJVYŠŠÍ KOLO'], ['hiCo', 'NEJVYŠŠÍ ZAVŘENÍ'], ['bestAvg', 'NEJLEPŠÍ Ø V ZÁPASE', 1], ['minD301', 'NEJMÉNĚ ŠIPEK · 301', 0, 'lo'], ['minD501', 'NEJMÉNĚ ŠIPEK · 501', 0, 'lo'], ['minD701', 'NEJMÉNĚ ŠIPEK · 701', 0, 'lo']],
+  cricket: [['hiMk', 'NEJVÍC ZÁSAHŮ V KOLE'], ['bestMpr', 'NEJLEPŠÍ MPR V ZÁPASE', 2]],
+  countup: [['hiTurn', 'NEJVYŠŠÍ KOLO'], ['bestPr', 'NEJLEPŠÍ Ø/KOLO V ZÁPASE', 1]]
+};
+function recVals(m, pid) {
+  const ts = m.turns.filter(t => t.p === pid), r = {};
+  if (!ts.length) return r;
+  if (m.type === 'cricket') { r.hiMk = Math.max(...ts.map(t => t.mk)); if (ts.length >= 3) r.bestMpr = ts.reduce((a, t) => a + t.mk, 0) / ts.length; }
+  else {
+    const hi = Math.max(...ts.map(t => t.b ? 0 : t.pts)); if (hi > 0) r.hiTurn = hi;
+    if (m.type === 'countup' && ts.length >= 3) r.bestPr = ts.reduce((a, t) => a + t.pts, 0) / ts.length;
+    if (m.type === 'x01') {
+      const co = ts.find(t => t.co); if (co && co.rb) r.hiCo = co.rb;
+      const xs = x01Sum(x01Darts(m, pid)); if (xs.sd >= 9) r.bestAvg = xs.sAvg;
+      const si = sideOf(m, pid); if (co && m.sides[si].players.length === 1) r['minD' + m.settings.start] = ts.reduce((a, t) => a + t.d.length, 0);
+    }
+  }
+  return r;
+}
+function recordsOf(pid, type, skip) {
+  const out = {}, defs = RECS[type] || [];
+  pMatches(pid, type).forEach(m => {
+    if (m.id === skip) return;
+    const r = recVals(m, pid);
+    defs.forEach(([k, , , lo]) => { const v = r[k]; if (v == null || !Number.isFinite(v)) return; if (!out[k] || (lo ? v < out[k].v : v > out[k].v)) out[k] = {v, id: m.id, date: m.date}; });
+  });
+  return out;
+}
+const recFmt = (type, k, v) => { const d = (RECS[type].find(x => x[0] === k) || [])[2]; return d ? fmt(v, d) : String(v); };
+/* Nové rekordy, které padly v tomhle zápase (jen když už hráč měl předchozí hodnotu) */
+function newRecs(m) {
+  const out = [];
+  m.sides.forEach(s => s.players.forEach(p => {
+    if (isBot(p.id) || !pl(p.id)) return;
+    const prev = recordsOf(p.id, m.type, m.id), now = recVals(m, p.id);
+    (RECS[m.type] || []).forEach(([k, lbl, , lo]) => { const v = now[k], o = prev[k]; if (v != null && o && (lo ? v < o.v : v > o.v)) out.push({name: p.name, lbl, v: recFmt(m.type, k, v), was: recFmt(m.type, k, o.v)}); });
+  }));
+  return out;
+}
+const typeTitle = g => g.type === 'x01' ? String(g.settings.start) : g.type === 'cricket' ? 'CRICKET' : g.type === 'atc' ? 'KOLEM TERČE' : g.type === 'cotr' ? 'ZAVÍRÁNÍ' : 'COUNT UP';
 
 /* ---------- drobnosti ---------- */
 let ft = null, tt = null, wl = null;
@@ -746,7 +872,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- koncept hry ---------- */
 function newDraft(type) {
   const l = S.meta.lastDraft || {};
-  return {type, start: l.start || 501, inMode: l.inMode || 'straight', outMode: l.outMode || 'double', cricketMode: l.cricketMode || 'standard', noStats: false, cuEnd: l.cuEnd || 'none', playOn: l.playOn === false ? false : true, cuRounds: l.cuRounds || 10, cuTarget: l.cuTarget || 500,
+  return {type, start: l.start || 501, inMode: l.inMode || 'straight', outMode: l.outMode || 'double', cricketMode: l.cricketMode || 'standard', noStats: false, cuEnd: l.cuEnd || 'none', playOn: l.playOn === false ? false : true, cuRounds: l.cuRounds || 10, cuTarget: l.cuTarget || 500, coRange: l.coRange || '60', coN: l.coN || 10,
     teams: !!l.teams, teamSize: l.teamSize || 2, order: (l.order || []).filter(pl),
     teamList: (l.teamList && l.teamList.length >= 2 ? l.teamList : [{ids: []}, {ids: []}]).map(t => ({ids: (t.ids || []).filter(pl)}))};
 }
@@ -1173,7 +1299,8 @@ function seg(label, key, opts, val, cls = '', act = 'set') {
 const nav = a => `<nav class="nav" aria-label="Hlavní navigace">${[['home', 'HRA'], ['profiles', 'HRÁČI'], ['stats', 'STATISTIKY']].map(([v, t]) => `<button data-a="go" data-v="${v}"${a === v ? ' aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
 const list = rows => `<section class="col">${rows.map(([a, b]) => `<div class="lrow"><span>${a}</span><b>${b}</b></div>`).join('')}</section>`;
 const mark = (c, label) => !c ? '' : `<svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" role="img" aria-label="${label}: ${c >= 3 ? 'zavřeno' : c + ' ' + plural(c, 'zásah', 'zásahy', 'zásahů')}">${c === 1 ? '<path d="M7 19L19 7"/>' : c === 2 ? '<path d="M7 19L19 7M7 7l12 12"/>' : '<circle cx="13" cy="13" r="11"/><path d="M8.5 17.5l9-9M8.5 8.5l9 9"/>'}</svg>`;
-const sideVal = (g, s) => g.type === 'x01' ? s.rem : g.type === 'cricket' ? s.points : s.score;
+const sideVal = (g, s) => g.type === 'x01' || g.type === 'cotr' ? s.rem : g.type === 'atc' ? (s.tg >= ATC.length ? '✓' : atcLbl(s.tg)) : g.type === 'cricket' ? s.points : s.score;
+const sideSub = (g, s, a) => g.type === 'x01' ? 'Ø ' + fmt(a.d ? a.p / a.d * 3 : NaN) : g.type === 'atc' ? a.d + ' ' + plural(a.d, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK') : g.type === 'cotr' ? 'ZAVŘENO ' + s.hit + '/' + s.tries : 'Ø/KOLO ' + fmt(a.t ? a.p / a.t : NaN);
 function sideAgg(g, i) { let d = 0, p = 0, t = 0, mk = 0; g.turns.forEach(x => { if (x.s === i) { d += x.d.length; p += x.pts; t++; mk += x.mk; } }); return {d, p, t, mk}; }
 
 const V = {};
@@ -1193,10 +1320,19 @@ V.home = () => {
   return `<div class="app"><header class="hero"><span class="tag" style="background:var(--acc)">POČÍTADLO</span><h1>ŠIPKY</h1><p>Skóre pro sisalový terč</p></header>${resume}
   <main class="col" style="flex:1"><h2 class="lbl" style="padding:24px 20px 10px">NOVÁ HRA</h2>
   ${games.map((x, i) => `<button class="gmr" data-a="newGame" data-v="${x[0]}"><span class="n">0${i + 1}</span><span><b>${x[1]}</b><span>${x[2]}</span></span>${IC.chev}</button>`).join('')}
+  <div style="border-top:1px solid var(--ln)"></div>
+  <h2 class="lbl" style="padding:24px 20px 10px">TRÉNINK</h2>
+  ${[['atc', 'KOLEM TERČE', '1 → 20 → BULL · double +2 · triple +3'], ['cotr', 'ZAVÍRÁNÍ', 'Náhodná zavření na double · 3 šipky']].map((x, i) => `<button class="gmr tr" data-a="newGame" data-v="${x[0]}"><span class="n">0${i + 4}</span><span><b>${x[1]}</b><span>${x[2]}</span></span>${IC.chev}</button>`).join('')}
   <div style="border-top:1px solid var(--ln)"></div></main>${nav('home')}</div>`;
 };
 V.setup = () => {
   const d = S.draft;
+  if (TRAIN[d.type]) {
+    let tb = seg('TRÉNINK', 'type', [['atc', 'KOLEM TERČE'], ['cotr', 'ZAVÍRÁNÍ']], d.type);
+    if (d.type === 'cotr') tb += seg('ROZSAH', 'coRange', Object.entries(CORNG).map(([k, v]) => [k, v[2]]), d.coRange, 'big') + seg('POČET ZAVŘENÍ', 'coN', [[10, '10'], [20, '20'], [30, '30']], d.coN, 'big');
+    else tb += seg('KDYŽ NĚKDO DOHRAJE', 'playOn', [['true', 'HRAJE SE DÁL'], ['false', 'KONEC HRY']], String(d.playOn !== false && d.playOn !== 'false'));
+    return `<div class="app">${hdr('TRÉNINK', 'home')}<main class="pad col g22">${tb}</main><div class="foot"><button class="cta" data-a="go" data-v="players">DÁL: HRÁČI ${IC.arrow}</button></div></div>`;
+  }
   let body = seg('HRA', 'type', [['x01', 'X01'], ['cricket', 'CRICKET'], ['countup', 'COUNT UP']], d.type);
   if (d.type === 'x01') body += seg('POČÁTEČNÍ SKÓRE', 'start', [[301, '301'], [501, '501'], [701, '701']], d.start, 'big') + seg('ZAČÁTEK', 'inMode', [['straight', 'STRAIGHT IN'], ['double', 'DOUBLE IN']], d.inMode) + seg('KONEC', 'outMode', [['single', 'SINGLE'], ['double', 'DOUBLE'], ['master', 'MASTER']], d.outMode);
   if (d.type === 'cricket') body += seg('VARIANTA', 'cricketMode', [['standard', 'STANDARD'], ['cutthroat', 'CUT-THROAT'], ['noscore', 'NO SCORE']], d.cricketMode);
@@ -1211,12 +1347,14 @@ V.setup = () => {
   return `<div class="app">${hdr('NOVÁ HRA', 'home')}<main class="pad col g22">${body}</main><div class="foot"><button class="cta" data-a="go" data-v="players">DÁL: HRÁČI A TÝMY ${IC.arrow}</button></div></div>`;
 };
 V.players = () => {
-  const d = S.draft, n = dCount(d), used = new Set(assigned(d)), avail = S.players.filter(p => !used.has(p.id));
-  let body = seg('', 'teams', [['false', 'JEDNOTLIVCI'], ['true', 'TÝMY']], String(d.teams));
+  const d = S.draft, tr = !!TRAIN[d.type];
+  if (tr) { if (d.teams) convertTeams(d, false); d.order = d.order.filter(id => !isBot(id)); }
+  const n = dCount(d), used = new Set(assigned(d)), avail = S.players.filter(p => !used.has(p.id));
+  let body = tr ? '' : seg('', 'teams', [['false', 'JEDNOTLIVCI'], ['true', 'TÝMY']], String(d.teams));
   if (!d.teams) {
     body += `<section class="col g8"><h2 class="lbl">VE HŘE · POŘADÍ HODŮ</h2><div class="col">${d.order.length ? d.order.map((id, i) => { const p = pl(id); return `<div class="prow"><span class="ord">${i + 1}</span><i style="background:${p.color}"></i><b>${esc(p.name)}</b><button class="ib" data-a="upP" data-id="${id}" ${i ? '' : 'disabled'} aria-label="Posunout ${esc(p.name)} výš">${IC.up}</button><button class="ib" data-a="rmP" data-id="${id}" aria-label="Odebrat ${esc(p.name)}">${IC.x}</button></div>`; }).join('') : ''}</div></section>`;
     body += `<section class="col g8"><h2 class="lbl">PŘIDAT DO HRY</h2><div class="col">${avail.map(p => `<button class="prow" data-a="addP" data-id="${p.id}" ${n >= 8 ? 'disabled' : ''}><span class="ord"></span><i style="background:${p.color}"></i><b>${esc(p.name)}</b><span></span><span class="plus">+ PŘIDAT</span></button>`).join('')}</div><button class="btn dash" data-a="newpOpen" data-ctx="order" ${n >= 8 ? 'disabled' : ''}>${IC.plus} NOVÝ HRÁČ</button></section>`;
-    const bots = BOTS.filter(b => !d.order.includes('bot:' + b.lv));
+    const bots = tr ? [] : BOTS.filter(b => !d.order.includes('bot:' + b.lv));
     if (bots.length) body += `<section class="col g8"><h2 class="lbl">HRÁT PROTI BOTOVI</h2><div class="col">${bots.map(b => `<button class="prow" data-a="addP" data-id="bot:${b.lv}" ${n >= 8 ? 'disabled' : ''}><span class="ord"></span><i style="background:${BOTC[b.lv - 1]}"></i><b>${b.name.replace('BOT · ', '')}</b><span class="bavg">Ø ${[27, 41, 63, 89][b.lv - 1]}</span><span class="plus">+ BOT</span></button>`).join('')}</div></section>`;
   } else {
     body += `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span class="lbl">HRÁČŮ V TÝMU</span><div style="width:156px">${seg('', 'teamSize', [[2, '2'], [3, '3'], [4, '4']], d.teamSize, 'sm')}</div></div>`;
@@ -1228,19 +1366,19 @@ V.players = () => {
   const seq = throwSeq(d);
   if (n >= 2) body += `<button class="btn" data-a="shuffle">${IC.shuf} ZAMÍCHAT ${d.teams ? 'TÝMY' : 'POŘADÍ'}</button>`;
   if (seq.length) body += `<div class="col" style="gap:4px"><span class="lbl">POŘADÍ HODŮ</span><span class="seq">${seq.map(esc).join(' → ')}</span></div>`;
-  return `<div class="app">${hdr('HRÁČI A TÝMY', 'setup', `<span class="cnt"><em>${n}</em>/8</span>`)}<main class="pad col g14">${body}</main><div class="foot"><button class="cta" data-a="start" ${canStart(d) ? '' : 'disabled'}>ZAČÍT HRU ${IC.arrow}</button>${!canStart(d) && d.teams ? '<p class="note" style="margin-top:8px">Potřebuješ aspoň 2 týmy s hráči.</p>' : ''}</div></div>`;
+  return `<div class="app">${hdr(tr ? 'HRÁČI' : 'HRÁČI A TÝMY', 'setup', `<span class="cnt"><em>${n}</em>/8</span>`)}<main class="pad col g14">${body}</main><div class="foot"><button class="cta" data-a="start" ${canStart(d) ? '' : 'disabled'}>ZAČÍT HRU ${IC.arrow}</button>${!canStart(d) && d.teams ? '<p class="note" style="margin-top:8px">Potřebuješ aspoň 2 týmy s hráči.</p>' : ''}</div></div>`;
 };
 function scoreBoard(g) {
   if (S.inp === 'board') {
     const s = g.sides[g.cur], a = sideAgg(g, g.cur), p = curPlayer(g), n = g.sides.length;
-    const avg = g.type === 'x01' ? 'Ø ' + fmt(a.d ? a.p / a.d * 3 : NaN) : 'Ø/KOLO ' + fmt(a.t ? a.p / a.t : NaN);
+    const avg = sideSub(g, s, a);
     const others = Array.from({length: n - 1}, (_, k) => g.sides[(g.cur + 1 + k) % n]);
     return `<section class="sbw" aria-label="Skóre"><div class="sb on bm"><i style="background:${s.color}"></i><div class="m"><b>${esc(s.team ? p.name : s.name)}</b><span>${s.team ? esc(s.name) + ' · ' : 'NA TAHU · '}${avg}</span></div><strong>${sideVal(g, s)}</strong></div>${others.length ? `<div class="sbo">${others.map(x => `<div style="--c:${x.color}"${x.done ? ' class="done"' : ''}><b>${esc(x.name)}</b><span>${x.done ? (g.places.indexOf(g.sides.indexOf(x)) + 1) + '.' : sideVal(g, x)}</span></div>`).join('')}</div>` : ''}</section>`;
   }
   const cp = g.sides.length > 3;
   return `<section class="sbw" aria-label="Skóre">${g.sides.map((s, i) => {
     const on = i === g.cur, a = sideAgg(g, i), p = curPlayer(g, i);
-    const avg = g.type === 'x01' ? 'Ø ' + fmt(a.d ? a.p / a.d * 3 : NaN) : 'Ø/KOLO ' + fmt(a.t ? a.p / a.t : NaN);
+    const avg = sideSub(g, s, a);
     const sub = s.done ? (g.places.indexOf(i) + 1) + '. MÍSTO · ' + avg : s.team ? (on ? 'HÁZÍ ' : 'DALŠÍ ') + esc(p.name) + ' · ' + avg : (on ? 'NA TAHU · ' : '') + avg;
     return `<div class="sb${on ? ' on' : ''}${cp ? ' cp' : ''}${s.done ? ' done' : ''}"><i style="background:${s.color}"></i><div class="m"><b>${esc(s.name)}</b><span>${sub}</span></div><strong>${sideVal(g, s)}</strong></div>`;
   }).join('')}</section>`;
@@ -1272,6 +1410,8 @@ function infoBar(g) {
     return `<div class="info">NA ŘADĚ ${who}${s.rem <= 180 ? ' · ZATÍM BEZ ZAVŘENÍ' : ''}</div>`;
   }
   if (g.type === 'cricket') return `<div class="info">NA ŘADĚ ${who} · 1–14 = MISS</div>`;
+  if (g.type === 'atc') return `<div class="info">CÍL <span class="chip s">${atcLbl(s.tg)}</span>${s.tg < ATC.length - 1 ? ' · DALŠÍ ' + atcLbl(s.tg + 1) : ''}<span class="r">${who}</span></div>`;
+  if (g.type === 'cotr') { const left = 3 - g.darts.length, co = checkout(s.rem, left, 'double'); return `<div class="info">${co ? co.map(d => `<span class="chip ${d.m === 3 ? 't' : d.m === 2 ? '' : 's'}">${dartLbl(d)}</span>`).join('') : 'BEZ ZAVŘENÍ'}<span class="r">${left} ${plural(left, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</span></div>`; }
   if (g.settings.end === 'target') return `<div class="info">NA ŘADĚ ${who} · DO CÍLE ${Math.max(0, g.settings.target - g.sides[g.cur].score)}</div>`;
   return `<div class="info">NA ŘADĚ ${who}</div>`;
 }
@@ -1281,7 +1421,7 @@ function roundStrip(g) {
     const d = g.darts[i], cls = d && d.n && d.m === 3 ? 't3' : d && d.n && d.m === 2 ? 't2' : '';
     return `<div class="${d ? 'used' : i === g.darts.length ? 'next' : ''}"><i class="rdot"></i><b class="${cls}">${d ? dartLbl(d) : ''}</b></div>`;
   }).join('');
-  const tot = g.type === 'cricket' ? `<small>ZÁSAHY</small><b>${g.tMarks}</b>` : `<small>KOLO</small><b>${g.tPts}</b>`;
+  const tot = g.type === 'cricket' ? `<small>ZÁSAHY</small><b>${g.tMarks}</b>` : g.type === 'atc' ? `<small>POSUN</small><b>+${g.tPts}</b>` : `<small>KOLO</small><b>${g.tPts}</b>`;
   return `<section class="rnd" style="--don:${t.dots.on};--doff:${t.dots.off}" aria-label="Aktuální kolo – ${g.darts.length} ze 3 šipek">${cells}<div class="tot">${tot}</div></section>`;
 }
 /* ---------- motivy terče (každý hráč svůj, šablona: motivy/SABLONA.md) ---------- */
@@ -1382,10 +1522,11 @@ function boardArt(t, o = {}) {
 function boardSvg(g) {
   const t = themeOf(curPlayer(g).id), img = imgOf(curPlayer(g).id);
   BD.hl = t.highlight;
-  const dim = n => g.type === 'cricket' && (!CR.includes(n) || g.sides.every(s => s.marks[n] >= 3));
+  const at = g.type === 'atc' ? ATC[g.sides[g.cur].tg] : null;
+  const dim = n => at != null ? n !== at : g.type === 'cricket' && (!CR.includes(n) || g.sides.every(s => s.marks[n] >= 3));
   let co = null;
-  if (g.type === 'x01') { const s = g.sides[g.cur]; if (s.opened) { const c = checkout(s.rem, 3 - g.darts.length, g.settings.outMode); if (c && c[0] && c[0].n) co = c[0]; } }
-  const bullDim = g.type === 'cricket' && g.sides.every(s => s.marks[25] >= 3);
+  if (g.type === 'x01' || g.type === 'cotr') { const s = g.sides[g.cur]; if (s.opened) { const c = checkout(s.rem, 3 - g.darts.length, g.settings.outMode); if (c && c[0] && c[0].n) co = c[0]; } }
+  const bullDim = at != null ? at !== 25 : g.type === 'cricket' && g.sides.every(s => s.marks[25] >= 3);
   return `<svg viewBox="${-BG.VB / 2} ${-BG.VB / 2} ${BG.VB} ${BG.VB}" role="img" aria-label="Terč – polož prst na políčko a pusť">${boardArt(t, {ids: true, labels: true, dim, co, bullDim, open: BD.open, img})}</svg>`;
 }
 const boardMini = (t, img) => `<svg viewBox="${-BG.VB / 2} ${-BG.VB / 2} ${BG.VB} ${BG.VB}" aria-hidden="true">${boardArt(t, {labels: true, img})}</svg>`;
@@ -1464,6 +1605,8 @@ V.game = () => {
   let title, sub;
   if (g.type === 'x01') { title = st.start + ' · ' + OUTL[st.outMode]; sub = (st.inMode === 'double' ? 'DOUBLE IN' : 'STRAIGHT IN') + ' · KOLO ' + r; }
   else if (g.type === 'cricket') { title = 'CRICKET · ' + CML[st.cricketMode]; sub = 'KOLO ' + r; }
+  else if (g.type === 'atc') { title = 'KOLEM TERČE'; sub = 'TRÉNINK · KOLO ' + r; }
+  else if (g.type === 'cotr') { const s0 = g.sides[g.cur]; title = 'ZAVÍRÁNÍ · ' + (CORNG[st.range] || CORNG['60'])[2]; sub = 'TRÉNINK · POKUS ' + Math.min(st.n, s0.tries + 1) + ' / ' + st.n; }
   else { title = 'COUNT UP'; sub = st.end === 'rounds' ? 'KOLO ' + Math.min(r, st.rounds) + ' / ' + st.rounds + (r > st.rounds ? ' · PRODLOUŽENÍ' : '') : 'KOLO ' + r + ' · ' + cuSub(st); }
   if (g.cloud && CL.on && (!CL.ready || !CL.net || CL.q.length)) sub += CL.ready && CL.net ? ' · ODESÍLÁM' : ' · BEZ PŘIPOJENÍ';
   return `<div class="app game"><header class="ghd gx"><button class="ib" data-a="go" data-v="home" aria-label="Zpět do menu">${IC.back}</button><div><h1>${title}</h1><span>${sub}</span></div><p class="ghr"><button class="ib" data-a="inp" aria-label="${S.inp === 'board' ? 'Zadávat čísly' : 'Zadávat terčem'}">${S.inp === 'board' ? IC.grid : IC.tgt}</button><button class="ib" data-a="gmenu" aria-label="Menu hry">${IC.menu}</button></p></header>
@@ -1481,11 +1624,15 @@ V.result = () => {
   const pline = (s, i) => s.players.map(p => {
     const ts = g.turns.filter(t => t.p === p.id && t.s === i), d = ts.reduce((a, t) => a + t.d.length, 0), pts = ts.reduce((a, t) => a + t.pts, 0), mk = ts.reduce((a, t) => a + t.mk, 0);
     const xs = g.type === 'x01' ? x01Sum(x01Darts(g, p.id)) : null;
+    if (g.type === 'atc') return (s.team ? esc(p.name) + ' ' : '') + d + ' ' + plural(d, 'šipka', 'šipky', 'šipek') + (s.tg >= ATC.length ? '' : ' · skončil na ' + atcLbl(s.tg));
+    if (g.type === 'cotr') return 'zavřeno ' + s.hit + ' z ' + s.tries + (s.hit ? ' · Ø ' + fmt(s.hd / s.hit) + ' šipky na zavření' : '') + ' · ' + (s.tries ? Math.round(s.hit / s.tries * 100) : 0) + ' %';
     const v = g.type === 'x01' ? 'Ø ' + fmt(xs.sd ? xs.sAvg : (d ? pts / d * 3 : NaN)) + (xs.coDarts != null ? ' · NA ZAVŘ. ' + xs.coDarts + ' Š.' : '') : g.type === 'cricket' ? 'MPR ' + fmt(ts.length ? mk / ts.length : NaN, 2) : 'Ø/kolo ' + fmt(ts.length ? pts / ts.length : NaN);
     return (s.team ? esc(p.name) + ' ' : '') + v + (s.team ? '' : ' · ' + d + ' ' + plural(d, 'šipka', 'šipky', 'šipek'));
   }).join(' · ');
-  return `<div class="app"><header class="win"><span class="lbl" style="color:#0A0B0F">VÍTĚZ</span><h1>${esc(w.name)}</h1><p>${esc(g.info)} · ${darts} ${plural(darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</p></header>
-  <main class="col" style="flex:1">${placement(g).map(i => { const s = g.sides[i]; return `<div class="rrow"><i style="background:${s.color}"></i><div class="m"><b>${esc(s.name)}</b><span>${pline(s, i)}</span></div><strong>${finalVal(g, s)}</strong></div>`; }).join('')}</main>
+  const sm = S.matches.find(x => x.id === g.id), nr = sm ? newRecs(sm) : [];
+  const recs = nr.length ? `<section class="recn"><h2 class="lbl">NOVÉ OSOBNÍ REKORDY</h2>${nr.map(r => `<div><b>${esc(r.name)}</b><span>${r.lbl}</span><strong>${r.v}</strong><small>DŘÍV ${r.was}</small></div>`).join('')}</section>` : '';
+  return `<div class="app"><header class="win"><span class="lbl" style="color:#0A0B0F">${TRAIN[g.type] && g.sides.length < 2 ? 'TRÉNINK' : 'VÍTĚZ'}</span><h1>${esc(w.name)}</h1><p>${esc(g.info)} · ${darts} ${plural(darts, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</p></header>
+  <main class="col" style="flex:1">${placement(g).map(i => { const s = g.sides[i]; return `<div class="rrow"><i style="background:${s.color}"></i><div class="m"><b>${esc(s.name)}</b><span>${pline(s, i)}</span></div><strong>${finalVal(g, s)}</strong></div>`; }).join('')}${recs}</main>
   <div class="foot col g8"><button class="cta" data-a="rematch">ODVETA ${IC.arrow}</button>${S.matches.some(x => x.id === g.id) ? `<button class="btn" data-a="openM" data-id="${esc(g.id)}">PRŮBĚH HRY</button>` : ''}<div class="row2"><button class="btn" data-a="go" data-v="home">MENU</button><button class="btn" data-a="stats" data-id="${w.players[0].id}">STATISTIKY</button></div></div></div>`;
 };
 /* ---------- detail zápasu: průběh hry kolo po kole ---------- */
@@ -1582,6 +1729,66 @@ function statsOverview(tab) {
   const rest = idle.length ? `<p class="note" style="margin-top:14px">ZATÍM NEHRÁLI: ${idle.map(r => `<button class="lnk" data-a="stats" data-id="${r.p.id}">${esc(r.p.name)}</button>`).join(', ')}</p>` : '';
   return `<div class="app"><header class="shdr"><h1>STATISTIKY</h1></header><main class="col" style="padding:4px 16px 24px;flex:1;gap:0">${seg('', 'tab', [['x01', 'X01'], ['cricket', 'CRICKET'], ['countup', 'COUNT UP']], tab, 'sm', 'stab')}<div style="height:10px"></div>${body}${rest}</main>${nav('stats')}</div>`;
 }
+/* ---------- detail hráče: forma, rekordy, heatmapa, vzájemné zápasy ---------- */
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+function formTrend(f) {
+  const k = Math.min(10, Math.floor(f.length / 2));
+  if (k < 2) return null;
+  const a = mean(f.slice(-k).map(x => x.v)), b = mean(f.slice(-2 * k, -k).map(x => x.v));
+  return {k, a, b, d: a - b};
+}
+function formChart(f, color, dec) {
+  const W = 360, H = 150, L = 34, R = 12, T = 12, B = 12, n = f.length, vs = f.map(x => x.v);
+  let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * .12 || 1; lo = Math.max(0, lo - pad); hi += pad;
+  const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => H - B - (v - lo) * (H - T - B) / (hi - lo || 1);
+  const av = mean(vs), roll = vs.map((_, i) => mean(vs.slice(Math.max(0, i - 4), i + 1)));
+  let g = '';
+  [lo, (lo + hi) / 2, hi].forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#22242B"/><text x="4" y="${(y(v) + 4).toFixed(1)}">${fmt(v, dec)}</text>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(av).toFixed(1)}" y2="${y(av).toFixed(1)}" stroke="#8C909A" stroke-dasharray="4 4"/>`;
+  g += `<polyline fill="none" stroke="${color}" stroke-opacity=".45" stroke-width="1.5" points="${vs.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>`;
+  g += `<polyline fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${roll.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>`;
+  g += f.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === n - 1 ? 5 : 3}" fill="${i === n - 1 ? '#FFD400' : color}"/><circle class="hit" data-a="openM" data-id="${esc(p.id)}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="11" fill="transparent"><title>${fmt(p.v, dec)}</title></circle>`).join('');
+  return `<svg class="fch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vývoj průměru v posledních ${n} zápasech">${g}</svg>`;
+}
+function heatSvg(pid, h) {
+  const {RB, R, rS, rT} = BG, mx = Math.max(1, ...Object.values(h.c)), t = themeOf(pid);
+  const col = c => { if (!c) return null; const k = Math.sqrt(c / mx); return {f: `rgb(255,${Math.round(212 - 153 * k)},${Math.round(31 * k)})`, o: (.32 + .63 * k).toFixed(2)}; };
+  let cells = '', labs = '';
+  BORD.forEach((n, i) => {
+    const mid = -90 + i * 18;
+    [[RB, rS, 1], [rS, rT, 3], [rT, R, 2]].forEach(([r0, r1, m]) => { const c = col(h.c[n + '_' + m]); if (c) cells += `<path d="${bdArc(r0, r1, mid - 9, mid + 9)}" fill="${c.f}" fill-opacity="${c.o}"/>`; });
+    const [lx, ly] = bdXY(R + 17, mid); labs += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  });
+  const bo = col(h.c['25_1']), bi = col(h.c['25_2']), ri = RB * .55;
+  if (bo) cells += `<circle r="${(RB + ri) / 2}" fill="none" stroke="${bo.f}" stroke-opacity="${bo.o}" stroke-width="${RB - ri}"/>`;
+  if (bi) cells += `<circle r="${ri}" fill="${bi.f}" fill-opacity="${bi.o}"/>`;
+  return `<svg class="hmap" viewBox="-212 -212 424 424" role="img" aria-label="Kam hráč nejčastěji trefuje"><g opacity=".5">${boardArt(t, {img: imgOf(pid)})}</g><circle r="${BG.RIM}" fill="#07080B" opacity=".5"/>${cells}<g class="hl">${labs}</g></svg>`;
+}
+function mRowHtml(m, pid, tab) {
+  const si = sideOf(m, pid), opp = m.sides.filter((_, j) => j !== si).map(x => esc(x.name)).join(', '), x = mSide(m, si), pi = mPlaces(m).indexOf(si);
+  const r = m.sides.length < 2 ? '<b>TRÉNINK</b>' : m.winner === si ? '<b class="w">VÝHRA</b>' : m.sides.length > 2 ? `<b class="l">${pi + 1}. MÍSTO</b>` : '<b class="l">PROHRA</b>';
+  return `<button class="mrow" data-a="openM" data-id="${esc(m.id)}"><span><b>${typeTitle(m)}${opp ? ' · vs ' + opp : ''}</b><small>${hm(m.startedAt || m.date)} · ${tab === 'cricket' ? 'MPR ' + fmt(x.avg, 2) : 'Ø ' + fmt(x.avg)} · MAX ${x.hi}</small></span>${r}${IC.chev}</button>`;
+}
+function playerExtras(p, tab, part) {
+  let out = '';
+  const dec = tab === 'cricket' ? 2 : 1, f = part === 'form' ? formOf(p.id, tab) : [];
+  if (f.length >= 2) {
+    const tr = formTrend(f);
+    out += `<section class="col g8"><h2 class="lbl">VÝVOJ FORMY · ${f.length} ${plural(f.length, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')}</h2>${formChart(f, p.color, dec)}${tr ? `<div class="ftr"><div><span>POSLEDNÍCH ${tr.k}</span><b>${fmt(tr.a, dec)}</b></div><div><span>${tr.k} PŘEDTÍM</span><b>${fmt(tr.b, dec)}</b></div><div class="${tr.d > 0 ? 'up' : tr.d < 0 ? 'dn' : ''}"><span>ZMĚNA</span><b>${tr.d > 0 ? '▲ +' + fmt(tr.d, dec) : tr.d < 0 ? '▼ −' + fmt(-tr.d, dec) : fmt(0, dec)}</b></div></div>` : ''}</section>`;
+  }
+  if (part === 'form') return out;
+  const rc = recordsOf(p.id, tab), rk = RECS[tab].filter(([k]) => rc[k]);
+  if (rk.length) out += `<section class="col g8"><h2 class="lbl">OSOBNÍ REKORDY</h2><div class="recg">${rk.map(([k, lbl]) => `<button data-a="openM" data-id="${esc(rc[k].id)}"><span>${lbl}</span><b>${recFmt(tab, k, rc[k].v)}</b><small>${dstr(rc[k].date)}</small></button>`).join('')}</div></section>`;
+  const h = heatOf(p.id, tab);
+  if (h.n >= 9) {
+    const top = Object.entries(h.c).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, c]) => { const [n, m] = k.split('_').map(Number); return [dartLbl({n, m}), c]; });
+    if (h.miss) top.push(['MIMO', h.miss]);
+    out += `<section class="col g8"><h2 class="lbl">KAM HÁZÍ · ${h.n} ${plural(h.n, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK')}</h2>${heatSvg(p.id, h)}<div class="htop">${top.map(([l, c]) => `<div${l === 'MIMO' ? ' class="ms"' : ''}><b>${l}</b><span>${Math.round(c / h.n * 100)} %</span></div>`).join('')}</div></section>`;
+  }
+  const hh = h2hT(p.id, tab), al = tab === 'cricket' ? 'MPR' : tab === 'x01' ? 'Ø' : 'Ø/KOLO';
+  if (hh.length) out += `<section class="col g8"><h2 class="lbl">VZÁJEMNÉ ZÁPASY</h2><div class="col" style="gap:4px">${hh.slice(0, 8).map(r => { const open = S.stats.hh === r.id, n = r.w + r.l; return `<div class="hhw"><button class="hhc" data-a="hhTog" data-id="${esc(r.id)}" aria-expanded="${open}" style="--c:${r.color}"><span><b>VS ${esc(r.name)}</b><small>${n} ${plural(n, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')} · ${al} ${fmt(r.my, dec)} : ${fmt(r.op, dec)}</small></span><strong><em class="w">${r.w}</em>:<em class="l">${r.l}</em></strong></button><div class="hhb"><i style="width:${Math.round(r.w / n * 100)}%"></i></div>${open ? `<div class="col" style="gap:3px;margin-top:4px">${r.ms.slice(0, 5).map(m => mRowHtml(m, p.id, tab)).join('')}</div>` : ''}</div>`; }).join('')}</div></section>`;
+  return out;
+}
 V.stats = () => {
   if (!S.players.length) return `<div class="app"><header class="shdr"><h1>STATISTIKY</h1></header><div class="empty"><b>ZATÍM ŽÁDNÍ HRÁČI</b><button class="btn acc" data-a="go" data-v="profiles">PŘIDAT HRÁČE</button></div><div style="flex:1"></div>${nav('stats')}</div>`;
   const tab = S.stats.tab;
@@ -1593,30 +1800,24 @@ V.stats = () => {
     const x = statsX01(p.id);
     if (!x.games) body = empty('X01');
     else {
-      const mx = Math.max(...x.per), mn = Math.min(...x.per);
-      const bars = x.per.map(v => `<i style="height:${Math.round(15 + 85 * (mx > mn ? (v - mn) / (mx - mn) : 1))}%"></i>`).join('');
-      body = `<section class="shero"><div class="col"><span class="lbl">Ø NA 3 ŠIPKY · NAD ${CO_LINE}</span><span class="big">${fmt(x.sAvg)}</span></div><div class="col g8"><div class="bars" role="img" aria-label="Průměr v posledních zápasech od ${fmt(mn)} do ${fmt(mx)}">${bars}</div><span class="lbl" style="font-size:11px;letter-spacing:1.5px;text-align:right">POSLEDNÍCH ${x.per.length} ${plural(x.per.length, 'ZÁPAS', 'ZÁPASY', 'ZÁPASŮ')}</span></div></section>` +
+      body = `<section class="shero"><div class="col"><span class="lbl">Ø NA 3 ŠIPKY · NAD ${CO_LINE}</span><span class="big">${fmt(x.sAvg)}</span></div><div class="shs"><span>Ø ŠIPKA</span><b>${fmt(x.sDart, 2)}</b><span>NA ZAVŘENÍ</span><b>${x.coN ? fmt(x.coDarts) : '–'}</b></div></section>` + playerExtras(p, tab, 'form') +
         `<h2 class="lbl" style="margin-top:6px">SKÓROVÁNÍ · ZBÝVÁ VÍC NEŽ ${CO_LINE}</h2>` + list([['Ø na šipku', fmt(x.sDart, 2)], ['Ø na 3 šipky', fmt(x.sAvg)], ['Ø prvních 9 šipek', fmt(x.f9)], ['Ø posledních 10 zápasů', fmt(x.sAvg10)], ['Nejvyšší kolo', x.hiTurn || '–'], ['100–139 / 140–179 / 180', x.b100 + ' / ' + x.b140 + ' / ' + x.b180]]) +
         `<h2 class="lbl" style="margin-top:6px">ZAVÍRÁNÍ · ${CO_LINE} A MÉNĚ</h2>` + list([['Ø šipek na zavření', x.coN ? fmt(x.coDarts) + ' (' + x.coN + '×)' : '–'], ['Úspěšnost na zavírací šipku', x.att ? fmt(x.dbl) + ' % (' + x.hit + '/' + x.att + ')' : '–'], ['Nejčastější zavření', x.top.length ? x.top.map(([l, n]) => l + ' ' + n + '×').join(', ') : '–'], ['Nejvyšší zavření', x.hiCo || '–']]) +
-        `<h2 class="lbl" style="margin-top:6px">CELKEM</h2>` + list([['Zápasy / výhry', x.games + ' / ' + x.wins], ['Ø všech šipek (3 šipky)', fmt(x.avg)], ['Nejméně šipek na výhru', Number.isFinite(x.minD) ? x.minD : '–']]);
+        `<h2 class="lbl" style="margin-top:6px">CELKEM</h2>` + list([['Zápasy / výhry', x.games + ' / ' + x.wins], ['Ø všech šipek (3 šipky)', fmt(x.avg)], ['Nejméně šipek na výhru', Number.isFinite(x.minD) ? x.minD : '–']]) + playerExtras(p, tab);
     }
   } else if (tab === 'cricket') {
     const c = statsCricket(p.id);
-    body = !c.games ? empty('Cricket') : `<section class="col"><span class="lbl">MPR · ZÁSAHY NA KOLO</span><span class="big">${fmt(c.mpr, 2)}</span></section>` + list([['Zápasy / výhry', c.games + ' / ' + c.wins], ['Úspěšnost výher', Math.round(c.wins / c.games * 100) + ' %'], ['MPR posledních 10 zápasů', fmt(c.mpr10, 2)], ['Nejvíc zásahů v kole', c.hiMk], ['Nejlepší MPR v zápase', fmt(c.best, 2)], ['Zásahů celkem', c.mk]]);
+    body = !c.games ? empty('Cricket') : `<section class="col"><span class="lbl">MPR · ZÁSAHY NA KOLO</span><span class="big">${fmt(c.mpr, 2)}</span></section>` + playerExtras(p, tab, 'form') + list([['Zápasy / výhry', c.games + ' / ' + c.wins], ['Úspěšnost výher', Math.round(c.wins / c.games * 100) + ' %'], ['MPR posledních 10 zápasů', fmt(c.mpr10, 2)], ['Nejvíc zásahů v kole', c.hiMk], ['Nejlepší MPR v zápase', fmt(c.best, 2)], ['Zásahů celkem', c.mk]]) + playerExtras(p, tab);
   } else {
     const c = statsCU(p.id);
-    body = !c.games ? empty('Count Up') : `<section class="col"><span class="lbl">NEJVYŠŠÍ SKÓRE</span><span class="big">${c.hi}</span></section>` + list([['Zápasy / výhry', c.games + ' / ' + c.wins], ['Ø skóre na hru', fmt(c.perGame)], ['Ø na kolo (3 šipky)', fmt(c.perRound)], ['Ø na kolo, posledních 10', fmt(c.perRound10)], ['Nejvyšší kolo', c.hiTurn]]);
+    body = !c.games ? empty('Count Up') : `<section class="col"><span class="lbl">NEJVYŠŠÍ SKÓRE</span><span class="big">${c.hi}</span></section>` + playerExtras(p, tab, 'form') + list([['Zápasy / výhry', c.games + ' / ' + c.wins], ['Ø skóre na hru', fmt(c.perGame)], ['Ø na kolo (3 šipky)', fmt(c.perRound)], ['Ø na kolo, posledních 10', fmt(c.perRound10)], ['Nejvyšší kolo', c.hiTurn]]) + playerExtras(p, tab);
   }
-  const hh = h2h(p.id);
-  if (hh.length) body += `<section class="col g8"><h2 class="lbl">VZÁJEMNÉ ZÁPASY</h2><div class="hh">${hh.slice(0, 6).map(r => `<div><span>VS ${esc(r.name)}</span><b>${r.w}:${r.l}</b></div>`).join('')}</div></section>`;
   const all = S.matches.filter(m => m.type === tab && sideOf(m, p.id) >= 0).reverse(), lim = S.stats.more || 15, rec = all.slice(0, lim);
   if (rec.length) {
     let day = '', h = '';
     rec.forEach(m => {
       const dl = dayLbl(m.date); if (dl !== day) { day = dl; h += `<h3 class="mday">${dl}</h3>`; }
-      const si = sideOf(m, p.id), opp = m.sides.filter((_, j) => j !== si).map(x => esc(x.name)).join(', '), x = mSide(m, si), pi = mPlaces(m).indexOf(si);
-      const r = m.sides.length < 2 ? '<b>TRÉNINK</b>' : m.winner === si ? '<b class="w">VÝHRA</b>' : m.sides.length > 2 ? `<b class="l">${pi + 1}. MÍSTO</b>` : '<b class="l">PROHRA</b>';
-      h += `<button class="mrow" data-a="openM" data-id="${esc(m.id)}"><span><b>${typeTitle(m)}${opp ? ' · vs ' + opp : ''}</b><small>${hm(m.startedAt || m.date)} · ${tab === 'cricket' ? 'MPR ' + fmt(x.avg, 2) : 'Ø ' + fmt(x.avg)} · MAX ${x.hi}</small></span>${r}${IC.chev}</button>`;
+      h += mRowHtml(m, p.id, tab);
     });
     body += `<section class="col g8"><h2 class="lbl">HISTORIE ZÁPASŮ · ${all.length}</h2><div class="col" style="gap:3px">${h}</div>${all.length > lim ? '<button class="btn" data-a="smore">ZOBRAZIT DALŠÍ</button>' : ''}</section>`;
   }
@@ -1742,7 +1943,7 @@ const A = {
   set(ds) {
     const d = S.draft; let v = ds.v;
     if (ds.k === 'teams') { convertTeams(d, v === 'true'); return; }
-    if (['start', 'teamSize', 'cuRounds', 'cuTarget'].includes(ds.k)) v = +v;
+    if (['start', 'teamSize', 'cuRounds', 'cuTarget', 'coN'].includes(ds.k)) v = +v;
     d[ds.k] = v;
     if (ds.k === 'teamSize') d.teamList.forEach(t => { t.ids = t.ids.slice(0, v); });
   },
@@ -1764,11 +1965,11 @@ const A = {
     const d = S.draft;
     if (!canStart(d)) return;
     S.meta.lastDraft = JSON.parse(JSON.stringify(d)); persistMeta();
-    const settings = d.type === 'x01' ? {start: d.start, inMode: d.inMode, outMode: d.outMode} : d.type === 'cricket' ? {cricketMode: d.cricketMode} : {end: d.cuEnd || 'none', rounds: Math.min(99, Math.max(1, Math.round(+d.cuRounds) || 10)), target: Math.min(9999, Math.max(10, Math.round(+d.cuTarget) || 500))};
+    const settings = d.type === 'x01' ? {start: d.start, inMode: d.inMode, outMode: d.outMode} : d.type === 'cricket' ? {cricketMode: d.cricketMode} : d.type === 'atc' ? {} : d.type === 'cotr' ? {range: CORNG[d.coRange] ? d.coRange : '60', n: [10, 20, 30].includes(+d.coN) ? +d.coN : 10, outMode: 'double'} : {end: d.cuEnd || 'none', rounds: Math.min(99, Math.max(1, Math.round(+d.cuRounds) || 10)), target: Math.min(9999, Math.max(10, Math.round(+d.cuTarget) || 500))};
     settings.playOn = d.playOn !== false && d.playOn !== 'false';
     if (d.noStats === true || d.noStats === 'true') settings.noStats = true;
     if (assigned(d).some(isBot)) settings.botDev = CL.dev || 'local';
-    S.current = newGame(d.type, settings, buildSides(d)); if (CL.on) clNewGame(S.current); persistCurrent();
+    S.current = newGame(d.type, settings, buildSides(d)); if (CL.on && !TRAIN[d.type]) clNewGame(S.current); persistCurrent();
     S.view = 'game'; S.flash = null; wake(); window.scrollTo(0, 0);
   },
   num(ds) { S.sheet = {k: 'mult', n: +ds.n}; },
@@ -1786,20 +1987,21 @@ const A = {
     if (g.darts.length) endTurn(g);
     rankRest(g);
     const w = g.sides[g.places[0]];
-    finish(g, g.places[0], g.info1 || (g.type === 'countup' ? 'NEJVYŠŠÍ SKÓRE · ' + w.score : g.type === 'x01' ? 'UKONČENO · ZBÝVALO ' + w.rem : 'UKONČENO · ' + w.points + ' B.'));
+    finish(g, g.places[0], g.info1 || (g.type === 'countup' ? 'NEJVYŠŠÍ SKÓRE · ' + w.score : g.type === 'x01' ? 'UKONČENO · ZBÝVALO ' + w.rem : g.type === 'atc' ? 'UKONČENO · CÍL ' + atcLbl(w.tg) : g.type === 'cotr' ? 'ZAVŘENO ' + w.hit + ' Z ' + w.tries : 'UKONČENO · ' + w.points + ' B.'));
   },
   rematch() {
     const r = S.result;
     if (!r) return;
     const base = r.sides.map(s => ({name: s.name, color: s.color, team: s.team, players: s.players}));
     if (base.length > 1) base.push(base.shift());
-    S.current = newGame(r.type, r.settings, base); if (CL.on) clNewGame(S.current); persistCurrent();
+    S.current = newGame(r.type, r.settings, base); if (CL.on && !TRAIN[r.type]) clNewGame(S.current); persistCurrent();
     S.result = null; S.view = 'game'; wake();
   },
   stats(ds) { S.stats.pid = ds.id; S.view = 'stats'; S.sheet = null; window.scrollTo(0, 0); },
   stab(ds) { S.stats.tab = ds.v; },
   sback() { S.stats.pid = null; S.stats.more = 0; window.scrollTo(0, 0); },
   smore() { S.stats.more = (S.stats.more || 15) + 20; },
+  hhTog(ds) { S.stats.hh = S.stats.hh === ds.id ? null : ds.id; },
   openM(ds) { S.mid = ds.id; S.view = 'match'; S.mx = false; S.mxs = null; S.mxm = 'run'; window.scrollTo(0, 0); },
   mxTog() { S.mx = !S.mx; S.mxs = null; },
   mxMode(ds) { S.mxm = ds.v; if (ds.v === 'pts' && S.mxs === 0) S.mxs = null; },
