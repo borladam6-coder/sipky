@@ -34,3 +34,11 @@ Až budou adresa a klíč doplněné přímo v `index.html` (`CLOUD_URL`, `CLOUD
 ## Hlas (přepis přes Whisper na Groq)
 Na Netlify nastav proměnnou prostředí `GROQ_API_KEY` (Site configuration → Environment variables).
 Bez klíče aplikace použije rozpoznávání řeči v prohlížeči nebo diktování klávesnicí.
+
+## Verze 2.7
+
+Pro místní vyzkoušení rozbal archiv a otevři index.html v prohlížeči. Pro aktualizaci stávající aplikace nasaď obsah složky na původní adresu. Místní data jsou vázaná na adresu a profil prohlížeče. Databázové schéma se nemění.
+
+- Na číselné klávesnici zapni Rychlý zápis. Číslo zapíše jeden hod. Pro double nebo triple nejprve zvol D nebo T. Po hodu se obnoví S. Tlačítka 25, BULL a MISS mají vždy pevnou hodnotu.
+- Kompletní přehled najdeš v menu hry pod Historií hodů. Poslední dokončené tahy se zobrazují i pod skóre podle dostupného místa.
+- Po skončení hry otevře Poslední sestava výběr hráčů s předchozím nastavením. Lokální rozehranou hru nahradíš až po potvrzení startu nové.

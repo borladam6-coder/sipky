@@ -121,7 +121,7 @@ button:disabled{cursor:default}
 .sbo b{font:italic 800 16px var(--cd);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbo span{font:italic 800 22px var(--cd);color:#D5D7DC}
 .info{display:flex;align-items:center;gap:8px;min-height:42px;margin:2px 16px 0;background:#0F1116;border:1px solid var(--ln);padding:6px 14px;font:700 13px var(--cd);letter-spacing:2px;color:var(--mut);text-transform:uppercase;flex-wrap:wrap;flex:none}
 .info .r{margin-left:auto}
-.flash{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:5;width:min(488px,calc(100% - 32px));background:var(--ink);color:#0A0B0F;padding:10px 16px;font:italic 800 22px/1.1 var(--cd);text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);animation:fl .22s ease-out;pointer-events:none}
+.flash{position:fixed;top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:10px;left:50%;transform:translateX(-50%);z-index:5;width:min(488px,calc(100% - 32px));background:var(--ink);color:#0A0B0F;padding:10px 16px;font:italic 800 22px/1.1 var(--cd);text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);animation:fl .22s ease-out;pointer-events:none}
 .flash.bust{background:var(--tpl)}.flash.hot{background:var(--acc)}
 @keyframes fl{from{transform:translate(-60%,0);opacity:0}}
 @media (prefers-reduced-motion:reduce){.flash{animation:none}}
@@ -314,6 +314,91 @@ button:disabled{cursor:default}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.dot,.spin{animation:none}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:20;background:var(--ink);color:#0A0B0F;font:700 16px var(--cd);letter-spacing:1px;padding:10px 16px;max-width:90vw;text-transform:uppercase}
+/* 2.7 */
+:root{--s1:#181c24;--s2:#1d212b;--s3:#262c38;--ln:#303745;--mut:#b2b9c7;--acc:#ffda35}
+body{background:radial-gradient(ellipse at top,#1b202b,transparent 72%) fixed,var(--bg)}
+.app{background:var(--bg);box-shadow:0 12px 64px #0005}
+.lobby{padding:16px 16px 0;gap:12px}
+.hero{isolation:isolate;position:relative;overflow:hidden;border:0;border-radius:20px;background:linear-gradient(112deg,#ffe76a,#ffc114);padding:24px;color:#121419;gap:8px;flex:none}
+.hero small,.resume small{font:700 14px var(--cd);letter-spacing:2px}
+.hero h1{font-size:clamp(64px,18vw,90px)}
+.hero p{color:#302812;font-weight:600;font-size:14px}
+.cover{position:absolute;width:60%;right:-13%;top:50%;transform:translateY(-46%) rotate(-18deg);z-index:-1;filter:drop-shadow(-6px 9px 0 #53350030)}
+.lobby main{display:grid;gap:12px;margin-bottom:12px}
+.lobby section{display:grid;gap:9px;align-content:start}
+.lobby .lbl{padding:6px 3px 1px;display:flex;align-items:center;gap:14px}
+.lobby .lbl:after{content:'';flex:1;height:1px;background:var(--ln)}
+.gmr{gap:14px;border:1px solid #ffffff0f;border-radius:15px;background:linear-gradient(115deg,#1d222c,#151920);padding:15px;grid-template-columns:46px 1fr 20px}
+.gmr b{font-size:32px;margin-bottom:4px}
+.gmr span span{display:block;line-height:1.3}
+.symbol{background:color-mix(in srgb,currentColor 12%,transparent);color:var(--acc);border-radius:13px;height:46px;display:grid;place-items:center}
+.symbol svg{width:26px;height:26px}
+[data-v=cricket] .symbol{color:#48dfae}
+[data-v=countup] .symbol{color:#75b5ff}
+[data-v=atc] .symbol{color:#bf9bff}
+[data-v=cotr] .symbol{color:#ff8964}
+.resume{border-radius:14px;min-height:74px;flex:none}
+.last{background:#242317;color:var(--acc);border:1px solid #514927}
+.last b{color:white;margin-top:3px}
+.nav{margin-top:auto;background:#11141bf7}
+.lobby .nav{margin-inline:-16px}
+.nav button{gap:5px;flex-direction:column;align-items:center;font-size:13px;padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
+.nav button[aria-current]{color:var(--acc);background:linear-gradient(#ffda3512,transparent)}
+.seg,.row2,.btn,.cta,.inp,.sb,.team,.opts,.mi,.resume{border-radius:13px}
+.seg,.row2{background:#1b2029;padding:4px;gap:4px}
+.seg button,.k,.rnd>div,.prow,.row2 .btn,.fast button{border-radius:9px}
+.seg button{background:#222833;text-align:center}
+.prow{margin-block:2px}
+.sheet{border-radius:22px 22px 0 0;border-top-width:2px}
+.sbw{gap:6px}.sb{overflow:hidden}
+.kp,.rnd,.bdp .kg{background:transparent;padding:0}
+.kp,.kg,.rnd{gap:5px}
+.k{background:#202631;box-shadow:inset 0 -2px #ffffff08}
+.fast{display:flex;gap:5px}
+.fast button{flex:1;background:var(--s1);font:700 16px var(--cd);height:40px;text-align:center;color:#cdd4df}
+.fast button:first-child{flex:1.65}
+.fast [aria-pressed=true]{background:var(--acc);color:#101215}
+.fast [data-m="2"][aria-pressed=true]{background:var(--dbl)}
+.fast [data-m="3"][aria-pressed=true]{background:var(--tpl)}
+.throwrow{display:grid;grid-template-columns:1fr auto 52px;gap:12px;border-bottom:1px solid var(--ln);padding:8px 0;align-items:center}
+.throwrow b{overflow-wrap:anywhere}.throwrow strong{color:var(--acc);text-align:right}
+@media(hover:hover){.gmr:hover,.k:hover:enabled,.btn:hover:enabled,.cta:hover:enabled,.prow:hover:enabled,.fast button:hover{filter:brightness(1.25);outline:1px solid #ffffff42;outline-offset:-1px}}
+@media(max-width:415px){
+.hero{padding:19px}.gmr{padding:12px;gap:10px;grid-template-columns:40px 1fr 16px}.symbol{height:40px}.gmr b{font-size:28px}.gmr span span{font-size:12px}
+.ghd h1{font-size:18px}.ghd span{letter-spacing:1px}
+}
+@media(max-height:760px){.k{height:clamp(40px,6.6dvh,50px)}.rnd>div{height:48px}.kp,.rnd{margin-top:6px}.ghd{padding-block:3px}.sb:not(.cp):not(.bm){height:58px}.sb.on:not(.cp):not(.bm){height:72px}.sb.on strong{font-size:62px}.bdw{width:min(100%,54dvh)}}
+@media(min-width:850px){
+.lobby{max-width:980px;padding:26px 30px 0;gap:18px}
+.lobby main{grid-template-columns:1fr 1fr;gap:22px}
+.lobby .nav{margin-inline:-30px}
+.hero{padding:32px 38px}.hero h1{font-size:108px}
+.cover{width:46%;right:2%;transform:translateY(-44%) rotate(-18deg)}
+.gmr{min-height:98px}
+.game{max-width:1080px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;padding:16px}
+.game .ghd{grid-column:1/-1;margin-bottom:18px;border-bottom:1px solid var(--ln)}
+.game .gmid{grid-area:2/1/3/2}
+.game .rnd{grid-area:3/1/4/2;margin-bottom:14px}
+.game .kp,.game .bdp{grid-area:2/2/4/3;align-self:center}
+.game .kp .k{height:clamp(44px,10dvh,88px)}
+.game .bdw{width:min(100%,68dvh)}
+}
+@media(max-height:510px){.game{height:auto;min-height:100dvh}.game .gmid{overflow:visible}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
+.info{border-radius:10px;margin-top:6px}
+.gmid>.sbw,.gmid>.info{flex:none}
+.recent{margin:0 16px;flex:1;container-type:size;overflow:hidden}
+.recent>*{display:none}
+@container (height >= 86px){
+.recent button{display:flex;width:100%;height:44px;align-items:center;justify-content:space-between;color:var(--mut)}
+.recent .throwrow{display:grid;height:40px;padding:0}
+.recent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@container (height < 124px){.recent .throwrow:nth-child(n+3){display:none}}
+@container (height < 164px){.recent .throwrow:nth-child(n+4){display:none}}
+@container (height < 204px){.recent .throwrow:nth-child(n+5){display:none}}
+@container (height < 244px){.recent .throwrow:nth-child(n+6){display:none}}
+@container (height < 284px){.recent .throwrow:nth-child(n+7){display:none}}
 </style>
 </head>
 <body>
@@ -326,7 +411,7 @@ button:disabled{cursor:default}
 'use strict';
 const $app = document.getElementById('app'), $sheet = document.getElementById('sheet'), $toast = document.getElementById('toast');
 const KEY = 'sipky.v1';
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 const PALETTE = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D','#FF8FB1','#FFB547','#7CC4FF','#D9DCE1'];
 const TEAMC = ['#FF6B3D','#2EC5F0','#B28CFF','#19C37D'], TEAMN = ['A','B','C','D'];
 const CR = [20,19,18,17,16,15,25];
@@ -558,6 +643,7 @@ function cricketWon(g, s) {
 function throwDart(n, m) {
   const g = S.current;
   if (!g || g.finished) return;
+  if (!REPLAY) factor = 1;
   snapshot(g);
   g.seq = (g.seq || 0) + 1;
   if (g.cloud && !REPLAY) clThrow(g, n, m);
@@ -1296,13 +1382,34 @@ const hdr = (title, back, right = '') => `<header class="hdr"><button class="ib"
 function seg(label, key, opts, val, cls = '', act = 'set') {
   return `<section class="col g8">${label ? `<h2 class="lbl">${label}</h2>` : ''}<div class="seg ${cls}" role="group" aria-label="${label || key}" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([v, t]) => `<button aria-pressed="${String(v) === String(val)}" data-a="${act}" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div></section>`;
 }
-const nav = a => `<nav class="nav" aria-label="Hlavní navigace">${[['home', 'HRA'], ['profiles', 'HRÁČI'], ['stats', 'STATISTIKY']].map(([v, t]) => `<button data-a="go" data-v="${v}"${a === v ? ' aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
+const glyph = key => {
+  const paths = {
+    x01:'M3 9h12l-4-4m4 4-4 4M21 15H9l4 4',
+    cricket:'M3 18 9 6m-1 12 6-12m-1 12 6-12M3 10l18 4',
+    countup:'M3 17l6-6 4 4 8-10m-7 0h7v7',
+    atc:'M20 8a9 9 0 1 0 1 7M20 3v5h-5M12 7v5l3 2',
+    cotr:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+    home:'M12 2a10 10 0 1 0 .01 0M12 6a6 6 0 1 0 .01 0M12 11a1 1 0 1 0 .01 0',
+    profiles:'M9 4a4 4 0 1 0 .01 0M2 21a7 6 0 0 1 14 0M16 4q6 4 0 8m2 3q4 1 4 6',
+    stats:'M4 20v-7h3v7zM11 20V4h3v16zM18 20V9h3v11z'
+  };
+  return `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
+};
+const cover = `<svg class="cover" viewBox="-125 -125 250 250" aria-hidden="true">
+<circle r="121" fill="#12151a" stroke="#fff4af" stroke-width="2"/>
+${BOARD_ORD.map((n,i)=>`<g transform="rotate(${i*18})">
+<path d="M0 0L-15.64 -98.77 A100 100 0 0 1 15.64 -98.77Z" fill="${i%2?'#f7eed4':'#21252b'}" stroke="#999" stroke-width=".6"/>
+<path d="M-15 -94.7A96 96 0 0 1 15 -94.7 M-9.5 -60.25A61 61 0 0 1 9.5 -60.25" fill="none" stroke="${i%2?'#14a97d':'#fa523c'}" stroke-width="7"/>
+<text y="-105" text-anchor="middle" fill="white" font-size="15" font-weight="600">${n}</text></g>`).join('')}
+<circle r="10" fill="#14a97d"/><circle r="4.6" fill="#fa523c"/></svg>`;
+const nav = a => `<nav class="nav" aria-label="Hlavní navigace">${[['home', 'HRA'], ['profiles', 'HRÁČI'], ['stats', 'STATISTIKY']].map(([v, t]) => `<button data-a="go" data-v="${v}"${a === v ? ' aria-current="page"' : ''}>${glyph(v)}${t}</button>`).join('')}</nav>`;
 const list = rows => `<section class="col">${rows.map(([a, b]) => `<div class="lrow"><span>${a}</span><b>${b}</b></div>`).join('')}</section>`;
 const mark = (c, label) => !c ? '' : `<svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" role="img" aria-label="${label}: ${c >= 3 ? 'zavřeno' : c + ' ' + plural(c, 'zásah', 'zásahy', 'zásahů')}">${c === 1 ? '<path d="M7 19L19 7"/>' : c === 2 ? '<path d="M7 19L19 7M7 7l12 12"/>' : '<circle cx="13" cy="13" r="11"/><path d="M8.5 17.5l9-9M8.5 8.5l9 9"/>'}</svg>`;
 const sideVal = (g, s) => g.type === 'x01' || g.type === 'cotr' ? s.rem : g.type === 'atc' ? (s.tg >= ATC.length ? '✓' : atcLbl(s.tg)) : g.type === 'cricket' ? s.points : s.score;
 const sideSub = (g, s, a) => g.type === 'x01' ? 'Ø ' + fmt(a.d ? a.p / a.d * 3 : NaN) : g.type === 'atc' ? a.d + ' ' + plural(a.d, 'ŠIPKA', 'ŠIPKY', 'ŠIPEK') : g.type === 'cotr' ? 'ZAVŘENO ' + s.hit + '/' + s.tries : 'Ø/KOLO ' + fmt(a.t ? a.p / a.t : NaN);
 function sideAgg(g, i) { let d = 0, p = 0, t = 0, mk = 0; g.turns.forEach(x => { if (x.s === i) { d += x.d.length; p += x.pts; t++; mk += x.mk; } }); return {d, p, t, mk}; }
 
+let quick = LS.get('.quick') === true, factor = 1;
 const V = {};
 V.home = () => {
   const g = S.current;
@@ -1317,13 +1424,13 @@ V.home = () => {
     resume += CL.live.length ? `<h2 class="lbl" style="padding:18px 20px 8px">ROZEHRANÉ V KANCELÁŘI ${esc(CL.code)}</h2>` + CL.live.map(r => { const cur = g && g.id === r.id; return `<button class="resume${cur ? '' : ' lv'}" data-a="openLive" data-id="${esc(r.id)}"><span><small>${cur ? 'TVOJE OTEVŘENÁ HRA · ' : ''}${esc(r.created_by || '')}${r.created_by ? ' · ' : ''}${ago(r.created_at)}</small><b>${clLiveTitle(r)}</b></span>${IC.arrow}</button>`; }).join('') : '';
     resume += `<p class="clst" style="padding:10px 20px 0">KANCELÁŘ ${esc(CL.code)} · <span id="clst">${clStatusTxt()}</span></p>`;
   }
-  return `<div class="app"><header class="hero"><span class="tag" style="background:var(--acc)">POČÍTADLO</span><h1>ŠIPKY</h1><p>Skóre pro sisalový terč</p></header>${resume}
-  <main class="col" style="flex:1"><h2 class="lbl" style="padding:24px 20px 10px">NOVÁ HRA</h2>
-  ${games.map((x, i) => `<button class="gmr" data-a="newGame" data-v="${x[0]}"><span class="n">0${i + 1}</span><span><b>${x[1]}</b><span>${x[2]}</span></span>${IC.chev}</button>`).join('')}
-  <div style="border-top:1px solid var(--ln)"></div>
-  <h2 class="lbl" style="padding:24px 20px 10px">TRÉNINK</h2>
-  ${[['atc', 'KOLEM TERČE', '1 → 20 → BULL · double +2 · triple +3'], ['cotr', 'ZAVÍRÁNÍ', 'Náhodná zavření na double · 3 šipky']].map((x, i) => `<button class="gmr tr" data-a="newGame" data-v="${x[0]}"><span class="n">0${i + 4}</span><span><b>${x[1]}</b><span>${x[2]}</span></span>${IC.chev}</button>`).join('')}
-  <div style="border-top:1px solid var(--ln)"></div></main>${nav('home')}</div>`;
+  const last = S.meta.lastDraft;
+  const ready = !g && last && canStart(newDraft(last.type));
+  const card = ([id,name,desc]) => `<button class="gmr" data-a="newGame" data-v="${id}"><span class="symbol">${glyph(id)}</span><span><b>${name}</b><span>${desc}</span></span>${IC.chev}</button>`;
+  return `<div class="app lobby"><header class="hero">${cover}<small>POČÍTADLO SKÓRE</small><h1>ŠIPKY</h1><p>${S.players.length} ${plural(S.players.length,'hráč','hráči','hráčů')} &nbsp; / &nbsp; ${S.matches.length} ${plural(S.matches.length,'zápas','zápasy','zápasů')}</p></header>
+  ${resume}${ready ? `<button class="resume last" data-a="lastLine"><span><small>POSLEDNÍ SESTAVA · ${({x01:last.start,cricket:'CRICKET',countup:'COUNT UP',atc:'KOLEM TERČE',cotr:'ZAVÍRÁNÍ'})[last.type]}</small><b>${assigned(newDraft(last.type)).map(id=>esc(pl(id).name)).join(' · ')}</b></span>${IC.arrow}</button>` : ''}
+  <main><section><h2 class="lbl">NOVÁ HRA</h2>${games.map(card).join('')}</section>
+  <section><h2 class="lbl">TRÉNINK</h2>${[['atc','KOLEM TERČE','Od 1 po bull · double +2 · triple +3'],['cotr','ZAVÍRÁNÍ','Tři šipky na zavření přes double']].map(card).join('')}</section></main>${nav('home')}</div>`;
 };
 V.setup = () => {
   const d = S.draft;
@@ -1595,8 +1702,19 @@ function keypad(g) {
   if (S.inp === 'board') return boardPad(g);
   const closed = n => g.type === 'cricket' && g.sides.every(s => s.marks[n] >= 3);
   const nums = g.type === 'cricket' ? [20, 19, 18, 17, 16, 15] : Array.from({length: 20}, (_, i) => i + 1);
-  return `<section class="kp" aria-label="Zadání hodu"><div class="kg" style="grid-template-columns:repeat(${g.type === 'cricket' ? 3 : 5},minmax(0,1fr))">${nums.map(n => `<button class="k" data-a="num" data-n="${n}" ${closed(n) ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+  return `<section class="kp" aria-label="Zadání hodu"><div class="fast"><button data-a="speed" aria-pressed="${quick}">⚡ Rychlý zápis</button>${quick ? [1,2,3].map(m=>`<button data-a="factor" data-m="${m}" aria-pressed="${factor===m}">${['','S ×1','D ×2','T ×3'][m]}</button>`).join('') : '<button data-a="log">Historie hodů</button>'}</div><div class="kg" style="grid-template-columns:repeat(${g.type === 'cricket' ? 3 : 5},minmax(0,1fr))">${nums.map(n => `<button class="k" data-a="num" data-n="${n}" ${closed(n) ? 'disabled' : ''}>${n}</button>`).join('')}</div>
   <div class="kg" style="grid-template-columns:repeat(${V0.kind ? 5 : 4},minmax(0,1fr))"><button class="k b25" data-a="dart" data-n="25" data-m="1" ${closed(25) ? 'disabled' : ''}>25</button><button class="k b50" data-a="dart" data-n="25" data-m="2" ${closed(25) ? 'disabled' : ''}>BULL</button><button class="k ms" data-a="dart" data-n="0" data-m="1">MISS</button>${V0.kind ? `<button type="button" class="k mic" data-ptt aria-label="Zadat hlasem – drž a mluv">${IC.mic}</button>` : ''}<button class="k un" data-a="undo" ${g.history.length ? '' : 'disabled'} aria-label="Vrátit poslední hod">${IC.undo} ZPĚT</button></div></section>`;
+}
+function turnRows(g,limit) {
+  return g.turns.slice(-limit).reverse().map(t => {
+        const name = g.sides[t.s].players.find(p=>p.id===t.p)?.name || g.sides[t.s].name;
+        const val = t.b ? 'BUST' : g.type==='cricket' ? t.mk+' ×' : t.pts;
+        return [esc(name), t.d.map(([n,m])=>dartLbl({n,m})).join(' · '), val];
+      });
+}
+function recentTurns(g) {
+  if(!g.turns.length) return '';
+  return `<div class="recent"><button data-a="log"><span class="lbl">POSLEDNÍ HODY</span>${IC.chev}</button>${turnRows(g,6).map(([p,d,v])=>`<div class="throwrow"><b>${p}</b><span>${d}</span><strong>${v}</strong></div>`).join('')}</div>`;
 }
 V.game = () => {
   const g = S.current;
@@ -1610,7 +1728,7 @@ V.game = () => {
   else { title = 'COUNT UP'; sub = st.end === 'rounds' ? 'KOLO ' + Math.min(r, st.rounds) + ' / ' + st.rounds + (r > st.rounds ? ' · PRODLOUŽENÍ' : '') : 'KOLO ' + r + ' · ' + cuSub(st); }
   if (g.cloud && CL.on && (!CL.ready || !CL.net || CL.q.length)) sub += CL.ready && CL.net ? ' · ODESÍLÁM' : ' · BEZ PŘIPOJENÍ';
   return `<div class="app game"><header class="ghd gx"><button class="ib" data-a="go" data-v="home" aria-label="Zpět do menu">${IC.back}</button><div><h1>${title}</h1><span>${sub}</span></div><p class="ghr"><button class="ib" data-a="inp" aria-label="${S.inp === 'board' ? 'Zadávat čísly' : 'Zadávat terčem'}">${S.inp === 'board' ? IC.grid : IC.tgt}</button><button class="ib" data-a="gmenu" aria-label="Menu hry">${IC.menu}</button></p></header>
-  <div class="gmid">${g.type === 'cricket' ? cricketBoard(g) : scoreBoard(g)}${infoBar(g)}</div>${roundStrip(g)}${keypad(g)}${S.flash && S.flash.until > Date.now() ? `<div class="flash ${S.flash.kind}" role="status">${esc(S.flash.text)}</div>` : ''}</div>`;
+  <div class="gmid">${g.type === 'cricket' ? cricketBoard(g) : scoreBoard(g)}${infoBar(g)}${recentTurns(g)}</div>${roundStrip(g)}${keypad(g)}${S.flash && S.flash.until > Date.now() ? `<div class="flash ${S.flash.kind}" role="status">${esc(S.flash.text)}</div>` : ''}</div>`;
 };
 function placement(g) {
   if (g.places && g.places.length === g.sides.length) return g.places.slice();
@@ -1861,8 +1979,13 @@ function sheetBody(sh) {
     }
     case 'delp':
       return `<h2 class="sh2">SMAZAT ${esc(sh.name.toUpperCase())}?</h2><p class="note" style="font-size:15px;color:#D5D7DC">${CL.on ? 'Hráč zmizí ze seznamu na všech telefonech v kanceláři.' : 'Hráč zmizí ze seznamu.'}</p><div class="opts"><button class="mi red" data-a="delP" data-id="${esc(sh.id)}">JEN HRÁČE – ZÁPASY NECHAT</button>${sh.n ? `<button class="mi red" data-a="delPM" data-id="${esc(sh.id)}">HRÁČE I ${sh.n} ${plural(sh.n, 'JEHO ZÁPAS', 'JEHO ZÁPASY', 'JEHO ZÁPASŮ')}</button>` : ''}</div>${sh.n ? '<p class="note" style="font-size:13px">Smazané zápasy zmizí ze statistik i ostatním hráčům, kteří v nich hráli.</p>' : ''}<button class="ghost" data-a="closeSheet">ZRUŠIT</button>`;
+    case 'log': {
+      const rows = turnRows(g,g.turns.length);
+      if(g.darts.length) rows.unshift([esc(curPlayer(g).name),g.darts.map(dartLbl).join(' · '),'Teď']);
+      return `<h2 class="sh2">HISTORIE HODŮ</h2><button class="btn" data-a="closeSheet">ZPĚT DO HRY</button>${rows.length ? rows.map(([p,d,v])=>`<div class="throwrow"><b>${p}</b><span>${d}</span><strong>${v}</strong></div>`).join('') : '<p>Zatím nepadla žádná šipka.</p>'}`;
+    }
     case 'gmenu':
-      return `<h2 class="sh2">MENU HRY</h2><div class="opts"><button class="mi" data-a="closeSheet">POKRAČOVAT</button><button class="mi" data-a="endCountup">UKONČIT A VYHODNOTIT${g.places && g.places.length ? ' (ZBYTEK PODLE SKÓRE)' : ''}</button><button class="mi" data-a="go" data-v="home">DO MENU (HRA ZŮSTANE ROZEHRANÁ)</button><button class="mi red" data-a="askDiscard">ZAHODIT HRU</button></div>`;
+      return `<h2 class="sh2">MENU HRY</h2><div class="opts"><button class="mi" data-a="closeSheet">POKRAČOVAT</button><button class="mi" data-a="log">HISTORIE HODŮ</button><button class="mi" data-a="endCountup">UKONČIT A VYHODNOTIT${g.places && g.places.length ? ' (ZBYTEK PODLE SKÓRE)' : ''}</button><button class="mi" data-a="go" data-v="home">DO MENU (HRA ZŮSTANE ROZEHRANÁ)</button><button class="mi red" data-a="askDiscard">ZAHODIT HRU</button></div>`;
     case 'confirm':
       return `<h2 class="sh2">${sh.title}</h2><p class="note" style="font-size:15px;color:#D5D7DC">${sh.text}</p><div class="row2"><button class="btn" data-a="closeSheet">ZPĚT</button><button class="btn red" data-a="${sh.ok}" data-id="${esc(sh.id || '')}">${sh.okl}</button></div>`;
     case 'newp':
@@ -1935,11 +2058,15 @@ const A = {
   clKeep() { clResolve(true); },
   clDrop() { clResolve(false); },
   openLive(ds) { clOpenGame(ds.id); },
-  newGame(ds) {
-    if (S.current && !S.current.cloud) { S.sheet = {k: 'confirm', title: 'NOVÁ HRA?', text: 'Rozehraná hra se zahodí a nezapočítá do statistik.', ok: 'newGameForce', id: ds.v, okl: 'NOVÁ HRA'}; return; }
-    S.draft = newDraft(ds.v); S.view = 'setup'; window.scrollTo(0, 0);
+  newGame(ds) { S.draft = newDraft(ds.v); A.go({v:'setup'}); },
+  lastLine() {
+    const last = S.meta.lastDraft;
+    S.draft = {...newDraft(last.type), noStats:last.noStats, playOn:last.playOn};
+    A.go({v:'players'});
   },
-  newGameForce(ds) { S.current = null; persistCurrent(); S.sheet = null; S.draft = newDraft(ds.id); S.view = 'setup'; },
+  log() { S.sheet = {k:'log'}; },
+  speed() { quick = !quick; factor = 1; LS.set('.quick',quick); },
+  factor(ds) { factor = +ds.m; },
   set(ds) {
     const d = S.draft; let v = ds.v;
     if (ds.k === 'teams') { convertTeams(d, v === 'true'); return; }
@@ -1962,6 +2089,14 @@ const A = {
     all.forEach((id, i) => d.teamList[i % n].ids.push(id));
   },
   start() {
+    if (S.current && !S.current.cloud) {
+      S.sheet = {k:'confirm',title:'NAHRADIT HRU?',text:'Rozehraná hra se zahodí a nezapočítá do statistik.',ok:'startConfirmed',okl:'ZAČÍT NOVOU'};
+      return;
+    }
+    A.startConfirmed();
+  },
+  startConfirmed() {
+    S.sheet = null;
     const d = S.draft;
     if (!canStart(d)) return;
     S.meta.lastDraft = JSON.parse(JSON.stringify(d)); persistMeta();
@@ -1972,7 +2107,7 @@ const A = {
     S.current = newGame(d.type, settings, buildSides(d)); if (CL.on && !TRAIN[d.type]) clNewGame(S.current); persistCurrent();
     S.view = 'game'; S.flash = null; wake(); window.scrollTo(0, 0);
   },
-  num(ds) { S.sheet = {k: 'mult', n: +ds.n}; },
+  num(ds) { if (quick) { const m = factor; factor = 1; throwDart(+ds.n,m); return; } S.sheet = {k: 'mult', n: +ds.n}; },
   mult(ds) { S.sheet = null; throwDart(+ds.n, +ds.m); },
   dart(ds) { throwDart(+ds.n, +ds.m); },
   undo() { BD.open = false; BOT.pause = true; clearTimeout(BOT.t); BOT.t = null; if (S.current && S.current.cloud && CL.on) clUndo(); else undo(); },
@@ -2068,6 +2203,7 @@ document.addEventListener('click', e => {
   const f = A[el.dataset.a];
   if (!f) return;
   e.preventDefault();
+  if (el.dataset.a !== 'factor' && el.dataset.a !== 'num') factor = 1;
   f(el.dataset, el);
   render();
 });
